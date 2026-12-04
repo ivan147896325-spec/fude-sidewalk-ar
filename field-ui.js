@@ -24,13 +24,24 @@ function changeSource(next,msg=''){
 const camera=createFieldCamera({video:$('feed'),overlay:$('overlay'),onState:changeSource,onTracking:tracking});
 const lab=createOfficeReplay($,(label,hint)=>{if(source==='test'){writeText($('sourceLabel'),label);writeText($('hint'),hint)}});
 function testURL(yes){try{const u=new URL(location.href);if(yes)u.searchParams.set('test','1');else u.searchParams.delete('test');if(u.href!==location.href)history.replaceState(null,'',u.href)}catch{}}
-function enterLab(){if(source==='test')return;wantLive=false;resume=false;testURL(true);lab.enter(scene());camera.test(lab.frame)}
-function exitLab(){if(source==='test'){lab.leave();testURL(false)}}
+function enterLab(){endManual();if(source==='test')return;wantLive=false;resume=false;testURL(true);lab.enter(scene());camera.test(lab.frame)}
+const manual=createManual($,scene,()=>mode,msg=>{if(source==='manual')$('hint').textContent=msg});
+function manualURL(on){const u=new URL(location.href);u.searchParams.delete('test');if(on)u.searchParams.set('manual','1');else u.searchParams.delete('manual');history.replaceState(null,'',u.href)}
+function endManual(){if(!manual.active())return;manual.leave();manualURL(false)}
+function putManual(){
+ closeTray();if(manual.active())return;
+ const testing=source==='test';wantLive=false;resume=false;camera.stop();changeSource('manual');manualURL(true);
+ $('sourceLabel').textContent='手動貼附 · 示意';$('trackingLabel').textContent='不追蹤';
+ manual.enter(testing?lab.frame:null);if(testing)lab.leave()
+}
+$('manualFromLab').onclick=$('manualFromTools').onclick=putManual;
+$('manualBack').onclick=()=>{endManual();enterLab()};
+function exitLab(){endManual();if(source==='test'){lab.leave();testURL(false)}}
 function start(){exitLab();if(document.hidden){resume=true;changeSource('paused','回到頁面後即可繼續。');return}wantLive=true;resume=false;camera.start()}
 function still(){exitLab();wantLive=false;resume=false;camera.stop();changeSource('photo','')}
 function update(i,m){idx=Math.max(0,Math.min(scenes.length-1,i));mode=Object.hasOwn(labels,m)?m:'built';syncHash();const s=scene();
  $('placeName').textContent=pad(idx)+'　'+s.title;all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));all('.loc').forEach((b,i)=>b.setAttribute('aria-current',String(i===idx)));
- lab.select(s);camera.select(s,mode);$('openContext').hidden=!s.contextImage;$('openModel').disabled=mode==='existing';$('compare').disabled=mode==='existing';
+ lab.select(s);camera.select(s,mode);if(manual.active())manual.sceneChange();$('openContext').hidden=!s.contextImage;$('openModel').disabled=mode==='existing';$('compare').disabled=mode==='existing';
  if(source==='photo'){loadPhotos();$('trackingLabel').textContent=labels[mode];$('hint').textContent=pendingMsg}repaintSplit()
 }
 function closeTray(){if(tray.open)tray.close()}
@@ -62,5 +73,5 @@ $('share').onclick=()=>{const url=new URL(production);url.hash=new URLSearchPara
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);$('copy').textContent='已複製'}catch{$('shareUrl').focus();$('shareUrl').select();$('copy').textContent='請複製選取的連結'}};
 function pause(){if(source==='test')lab.pause();if(wantLive){resume=true;camera.stop();changeSource('paused','');}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else if(resume)start()});window.addEventListener('pagehide',pause);window.addEventListener('pageshow',e=>{if(e.persisted&&resume&&!document.hidden)start()});
-window.addEventListener('hashchange',()=>{readHash();update(idx,mode)});readHash();const requestedTest=new URLSearchParams(location.search).get('test')==='1';if(requestedTest&&!new URLSearchParams(location.hash.slice(1)).has('s'))idx=Math.max(0,scenes.findIndex(s=>s.id==='v09'));update(idx,mode);if(requestedTest)enterLab();else start();
+window.addEventListener('hashchange',()=>{readHash();update(idx,mode)});readHash();const requestedTest=new URLSearchParams(location.search).get('test')==='1';if(requestedTest&&!new URLSearchParams(location.hash.slice(1)).has('s'))idx=Math.max(0,scenes.findIndex(s=>s.id==='v09'));update(idx,mode);if(new URLSearchParams(location.search).get('manual')==='1')putManual();else if(requestedTest)enterLab();else start();
 })();

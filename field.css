@@ -10,3 +10,10 @@ dialog{color:#eff7ee;background:#12221f;border:1px solid #486057;border-radius:1
 .labFile{position:relative;cursor:pointer}.labFile input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.labFile:focus-within{outline:2px solid var(--mint)}
 #labTransport label{display:flex;justify-content:space-between}#labSeek{width:100%;accent-color:var(--mint);height:32px;margin:0}
 #p-test .labNote{font-size:.79rem;color:#c2cfc5}#p-test .labIntro{margin:0 0 9px}#labExit{color:#d6efb6}
+
+#manualPlane{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:move}
+#manualBar{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:calc(100% - 24px);pointer-events:none}
+#manualBar button{pointer-events:auto;border-radius:15px;background:#10221ee0;border:1px solid #ffffff52;padding:0 9px;min-height:42px;font-size:.8rem}
+#manualBar #manualLock{background:#ffda62;color:#132923;font-weight:bold}
+#viewer[data-source=manual] .side{display:none}
+#viewer[data-source=manual] #hint{max-width:36ch}
