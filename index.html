@@ -1,39 +1,38 @@
 <!doctype html>
-<html lang="zh-Hant-TW">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#103d39"><meta name="robots" content="noindex,nofollow,noarchive"><title>福德街｜門前人行道</title><meta name="description" content="桃園市楊梅區福德街北段東側，第 4 工區人行道會勘實景比較。"><link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="extra.css"></head>
-<body>
-<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-<symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-7z"/></symbol>
-<symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.4"/></symbol>
-<symbol id="i-solid" viewBox="0 0 24 24"><path d="m2 13 12-7 8 4-12 7zM2 13v4l8 4 12-7v-4M10 17v4"/></symbol>
-<symbol id="i-painted" viewBox="0 0 24 24"><path d="m3 17 13-13m5 3L8 20m4-7 2-2m-6 6 2-2m6-6 2-2"/></symbol>
-<symbol id="i-place" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/></symbol>
-<symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></symbol>
-<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
-<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v1"/></symbol>
-<symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20"/></symbol>
+<html lang="zh-Hant-TW"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1615"><meta name="robots" content="noindex,nofollow,noarchive">
+<title>福德街｜人行道實景 AR</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="field.css?v=2">
+</head><body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="cam" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.3"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5 10 6.5 10 6.5-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.4"/></symbol>
+<symbol id="slab" viewBox="0 0 24 24"><path d="m2 12 12-7 8 4-12 7zM2 12v4l8 4 12-7V9m-12 7v4"/></symbol>
+<symbol id="paint" viewBox="0 0 24 24"><path d="m3 19 10-15m-3 16L20 5M8 18l1.5-2.3m2-3 1.5-2.3m2-3L16 6"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.1"/></symbol>
+<symbol id="qr" viewBox="0 0 24 24"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM13 13h3v3h5m-8 4h4v-2m4 3v-2"/></symbol>
+<symbol id="photoIcon" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="17" rx="2.6"/><circle cx="8" cy="8.8" r="1.5"/><path d="m4 17 5-5 3 3 3.5-4 5.5 6"/></symbol>
+<symbol id="dots" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></g></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="splitIcon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
 </svg>
-<header class="mast"><div class="mast-inner"><a class="brand" href="./" aria-label="福德街門前人行道首頁"><img src="mark.svg" alt=""><span>門前人行道</span></a><span class="mast-sub">桃園市通學區示範計畫</span><button id="share" class="share"><svg><use href="#i-qr"/></svg>會勘 QR Code</button></div></header>
-<main>
-<div class="intro"><div><p class="eyebrow"><span></span> 桃園市楊梅區 <b>／</b> 第 4 工區</p><h1>福德街北段<span>東側</span></h1></div><p class="lead">選擇熟悉的門前街景，看看兩種人行道方案。</p></div>
-<section class="workspace" aria-label="街景方案比較">
-<div class="visual">
-<div id="stage" class="stage"><img id="photo" alt="現地實景" decoding="async"><img id="after" alt="" decoding="async"><div id="divider" hidden><span>‹ ›</span></div><span class="stage-tag" id="stateLabel">載入中</span><button id="expand" aria-label="放大街景" class="glass"><svg><use href="#i-expand"/></svg></button><div id="imageError" hidden></div></div>
-<div class="caption"><div><p class="mini" id="viewNo">現地視點</p><h2 id="viewTitle">載入街景中…</h2></div><div class="arrows"><button id="prev" aria-label="上一個視點"><svg><use href="#i-left"/></svg></button><button id="next" aria-label="下一個視點"><svg><use href="#i-right"/></svg></button></div></div>
-</div>
-<aside class="controls"><div class="controls-inner"><p class="eyebrow plain">實景模擬</p><h2>選擇顯示方案</h2><div class="modes" role="group" aria-label="顯示方案">
-<button data-mode="existing"><svg><use href="#i-camera"/></svg><span><strong>施工前現況</strong><small>現場拍攝影像</small></span><i></i></button>
-<button data-mode="built"><svg><use href="#i-solid"/></svg><span><strong>實體人行道</strong><small>刷毛混凝土・可跨式路緣</small></span><i></i></button>
-<button data-mode="paint"><svg><use href="#i-painted"/></svg><span><strong>標線型人行道</strong><small>1.5 m 寬・路面齊平</small></span><i></i></button>
-</div><div class="compare"><label class="toggle-row"><svg><use href="#i-split"/></svg><span>左右對照現況</span><input id="split" type="checkbox"><b aria-hidden="true"></b></label><div id="sliderBox" hidden><label for="wipe">現況與方案分界</label><input id="wipe" type="range" min="0" max="100" value="50"></div></div>
-<p class="note" id="viewNote"></p><button class="underlink" id="modelOpen"><svg><use href="#i-solid"/></svg>查看本視點 3D 模型</button></div></aside>
-</section>
-<section class="locations"><div class="section-title"><div><p class="eyebrow plain">沿線位置</p><h2>找自己的門前</h2></div><label class="jump"><svg><use href="#i-place"/></svg><select id="jump" aria-label="跳至指定視點"></select></label></div><div id="rail" class="rail" aria-label="各視點縮圖"></div></section>
-<details class="basis"><summary><svg><use href="#i-info"/></svg> 模擬依據與使用限制</summary><div><p>實體方案依用印圖說 A4-02、A5-02、B2 橫斷面及 C1-02 建模。一般住家段為灰偏深的刷毛混凝土，外側設可跨式路緣。標線型為另擬的 1.5 m 寬比較方案。</p><p id="paintbasis"></p><p>影像取自現場 1× 影片。視點依地面與固定地物人工對位，光影、色彩、高程及門口銜接均為示意。個別門檻、無障礙坡道、排水孔蓋與管線調整須依現勘及核定圖說確認。圖上模擬僅畫到該視點可判讀的直段，畫面中的截斷處不代表施工起訖。</p><p class="downloads">下載全段 3D 模型（GLB） <a href="assets/route-built.glb" download>實體人行道</a><a href="assets/route-paint.glb" download>標線型人行道</a></p><p>全段模型自 B0K+000 至約 B0K+130，保留巷口缺口，未包含水漾廣場轉角漸寬段。模型採區域公尺座標。</p></div></details>
-</main><footer><span>桃園市通學區示範計畫 · 第 2 區</span><span>會勘討論用｜實際施作依核定圖說</span></footer>
-<dialog id="qrDialog"><div class="dialog-head"><p class="eyebrow plain">會勘分享</p><button data-close aria-label="關閉"><svg><use href="#i-close"/></svg></button></div><h2>掃描看同一處街景</h2><p id="qrContext"></p><svg id="qrGraphic" role="img" aria-label="目前視點與方案的 QR Code"></svg><p class="qrnote">使用手機相機掃描，可透過行動網路開啟。</p><button class="primary" id="copy">複製目前連結</button><input id="linkOut" readonly aria-label="分享連結"></dialog>
-<dialog id="modelDialog"><div class="dialog-head"><p class="eyebrow plain">模型檢視</p><button data-close aria-label="關閉"><svg><use href="#i-close"/></svg></button></div><h2 id="modelTitle">人行道立體模型</h2><div id="orbitBox"><canvas id="orbit"></canvas></div><div class="model-tools"><button id="spinL" aria-label="向左旋轉">向左轉</button><button id="spinR" aria-label="向右旋轉">向右轉</button><button id="resetRot">重設視角</button></div><p id="dimensions"></p><small>拖曳模型可旋轉。此處呈現街景內選定的一段。</small></dialog>
-<script src="assets/scenes.js" defer></script><script src="qr.js" defer></script><script src="model.js" defer></script><script src="app.js" defer></script><script src="route.js" defer></script><script src="tracking.js" defer></script><script src="camera.js" defer></script></body></html>
+<main id="viewer" aria-label="人行道相機取景畫面" data-source="starting">
+ <div id="pixels"><video id="feed" autoplay muted playsinline webkit-playsinline disablepictureinpicture aria-label="即時相機畫面"></video><canvas id="overlay" aria-hidden="true"></canvas><div id="photos" hidden><img id="basePhoto" alt="現況參考街景"><img id="simPhoto" alt=""><div id="divide" hidden></div></div></div>
+ <div class="shade top"></div><div class="shade bottom"></div>
+ <div class="topline"><div class="identity"><span class="area">第 4 工區</span><span>福德街北段東側</span></div><div class="toptools"><button id="share" class="glass" aria-label="會勘 QR Code" title="會勘 QR Code"><svg><use href="#qr"/></svg></button><button id="more" class="glass" aria-label="更多工具" title="更多工具"><svg><use href="#dots"/></svg></button></div></div>
+ <div class="side"><button id="switchSource" class="glass" title="查看參考街景" aria-label="查看參考街景"><svg><use id="sourceIcon" href="#photoIcon"/></svg><span id="sourceAction">街景</span></button></div>
+ <div class="lower"><div class="caption"><div class="status"><i></i><b id="sourceLabel">相機啟動中</b><span id="trackingLabel" aria-live="polite"></span></div>
+ <button id="where" aria-label="選擇門前視點" title="選擇門前視點"><svg><use href="#pin"/></svg><span id="placeName">載入視點中</span><svg class="chev"><use href="#chev"/></svg></button><p id="hint" role="status"></p></div>
+ <button id="retry" class="retry" hidden><svg><use href="#cam"/></svg>開啟相機</button>
+ <label id="wipeControl" hidden><span>左右對照</span><input id="wipe" type="range" min="0" max="100" value="50" aria-label="現況與方案分界"></label>
+ <nav class="modebar" aria-label="人行道方案"><button data-mode="existing" aria-label="現況"><svg><use href="#eye"/></svg><span>現況</span></button><button data-mode="built" aria-label="實體人行道"><svg><use href="#slab"/></svg><span>實體</span></button><button data-mode="paint" aria-label="標線型人行道"><svg><use href="#paint"/></svg><span>標線</span></button></nav></div>
+</main>
+<dialog id="tray" aria-labelledby="trayTitle"><div class="trayHead"><h1 id="trayTitle">視點</h1><button id="dismiss" aria-label="關閉"><svg><use href="#close"/></svg></button></div>
+<section id="p-view" hidden><div class="tabs"><button data-tab="list" aria-pressed="true">地標清單</button><button data-tab="map" aria-pressed="false">沿線位置圖</button></div><div id="places" aria-label="15 個門前視點"></div><svg id="routeMap" viewBox="0 0 340 458" aria-label="第 4 工區視點位置圖" hidden></svg></section>
+<section id="p-share" hidden><p id="shareText"></p><svg id="qrGraphic" role="img" aria-label="目前視點與方案的 QR Code"></svg><input id="shareUrl" readonly aria-label="分享連結"><button id="copy" class="primary">複製連結</button></section>
+<section id="p-tools" hidden><button class="row" id="compare">左右對照現況與方案</button><button class="row" id="openModel">旋轉查看 3D 模型</button><button class="row" id="openContext">查看附近地標照</button><details><summary>操作方式與模擬依據</summary><p>從視點名稱選擇住家附近的地標，在安全位置手持手機，對準同一段地面。辨識成功才顯示方案。需要比對取景方向時，點畫面邊緣的「街景」即可切換。</p><p>實體方案依 A4-02、A5-02、B2 橫斷面及 C1-02，採灰偏深刷毛混凝土與可跨式緣石。標線方案為 1.5 m 綠底白邊，包含約 10 cm 示意白線。影像估位僅供會勘，門前高差、巷口與廣場轉角依核定圖說及現場為準。</p><p>相機只在裝置上處理影像，不錄音或上傳。</p><p><a download href="assets/route-built.glb">實體全段 GLB</a>　<a download href="assets/route-paint.glb">標線全段 GLB</a></p></details></section>
+<section id="p-model" hidden><canvas id="orbit" aria-label="可旋轉的 3D 人行道"></canvas><div class="tabs"><button id="spinL">左轉</button><button id="spinR">右轉</button><button id="resetRot">重設</button></div><p id="dimensions"></p></section>
+<section id="p-context" hidden><img id="landmark" alt="附近地標照片"></section>
+</dialog><noscript>請啟用 JavaScript 以使用相機與街景切換。</noscript>
+<script defer src="assets/scenes.js"></script><script defer src="qr.js"></script><script defer src="model.js"></script><script defer src="tracking.js"></script><script defer src="field-camera.js?v=2"></script><script defer src="field-ui.js?v=2"></script>
+</body></html>
