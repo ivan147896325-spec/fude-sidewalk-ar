@@ -7,7 +7,7 @@ const hud=$('viewer'),tray=$('tray'),photo=$('basePhoto'),sim=$('simPhoto'),scen
 function readHash(){const p=new URLSearchParams(location.hash.slice(1));const found=scenes.findIndex(s=>s.id===p.get('s'));idx=found<0?0:found;mode=Object.hasOwn(labels,p.get('m'))?p.get('m'):'built'}
 function syncHash(){const h='#'+new URLSearchParams({s:scene().id,m:mode});if(location.hash!==h){try{history.replaceState(null,'',h)}catch{}}}
 function writeText(n,t){if(n.textContent!==t)n.textContent=t}
-function tracking(t){if(source==='test'){writeText($('trackingLabel'),t);return}if(source!=='live')return;writeText($('trackingLabel'),t);writeText($('hint'),t==='尋找地面特徵'?'對準所選視點的地面，辨識後顯示方案。':'')}
+function tracking(t){if(source==='test'){writeText($('trackingLabel'),t==='已對位'?'影像匹配・原估位測試':t);return}if(source!=='live')return;writeText($('trackingLabel'),t);writeText($('hint'),t==='尋找地面特徵'?'對準所選視點的地面，辨識後顯示方案。':'')}
 function repaintSplit(){const yes=source==='photo'&&mode!=='existing'&&split,p=+$('wipe').value;$('wipeControl').hidden=!yes;$('divide').hidden=!yes;sim.style.clipPath=yes?'inset(0 0 0 '+p+'%)':'';$('divide').style.left=p+'%'}
 function loadPhotos(){const s=scene(),ticket=++imTicket;loadError='';photo.onerror=()=>{if(ticket===imTicket&&source==='photo'){$('hint').textContent='街景照片載入失敗，請重試或換一個視點。'}};photo.alt=s.title+'的施工前實景';if(photo.getAttribute('src')!==s.image)photo.src=s.image;sim.hidden=true;
  if(mode!=='existing'){const im=new Image();im.onload=()=>{if(ticket!==imTicket||source!=='photo')return;sim.src=im.src;sim.hidden=false;repaintSplit()};im.onerror=()=>{if(ticket===imTicket&&source==='photo'){$('hint').textContent='方案照片未能載入，目前只顯示原始照片。';$('trackingLabel').textContent='現況照片'}};im.src=s[mode]}
@@ -37,7 +37,7 @@ function putManual(){
 $('manualFromLab').onclick=$('manualFromTools').onclick=putManual;
 $('manualBack').onclick=()=>{endManual();enterLab()};
 function exitLab(){endManual();if(source==='test'){lab.leave();testURL(false)}}
-function start(){exitLab();if(document.hidden){resume=true;changeSource('paused','回到頁面後即可繼續。');return}wantLive=true;resume=false;camera.start()}
+function start(){if(location.protocol!=='file:'){location.assign('route.html#m='+mode);return}exitLab();if(document.hidden){resume=true;changeSource('paused','回到頁面後即可繼續。');return}wantLive=true;resume=false;camera.start()}
 function still(){exitLab();wantLive=false;resume=false;camera.stop();changeSource('photo','')}
 function update(i,m){idx=Math.max(0,Math.min(scenes.length-1,i));mode=Object.hasOwn(labels,m)?m:'built';syncHash();const s=scene();
  $('placeName').textContent=pad(idx)+'　'+s.title;all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));all('.loc').forEach((b,i)=>b.setAttribute('aria-current',String(i===idx)));
