@@ -2,4 +2,6 @@
 async function paintAudit(){const r=await fetch('assets/paint-audit.json?v=4');if(!r.ok)throw Error('放樣核對資料未載入');return r.json()}
 function registeredFrame(f,d,P){return {...f,P:P||f.P,o:f.o.map((v,i)=>v+d.delta[i])}}
 function paintSeen(rgba,p,T){const [u,v]=GroundTrack.trans(T,p[0],p[1]),w=368,h=207,x=Math.round(u*w),y=Math.round(v*h);if(!Number.isFinite(x+y)||x<6||x>=w-6||y<6||y>=h-6)return false;let close=0,total=0,background=0;for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){const k=((y+dy)*w+x+dx)*4,r=rgba[k],g=rgba[k+1],b=rgba[k+2],c=Math.min(b-r,1.7*(g-r));if(g<70||c<8||Math.abs(b-g)>Math.max(36,c*1.15))continue;if(Math.abs(dx)<=4&&Math.abs(dy)<=3){total++;if(dx*dx+dy*dy<=8)close++}else background++}return close>=2&&total>=3&&background<38}
-function paintProjection(m,a,rgba){const row=a?.refs[String(m.f.j)];if(!row||!paintSeen(rgba,row.p,m.T))return null;const d=a.photos[row.id];return {m:{...m,f:registeredFrame(m.f,d,row.P)},gate:d.gate}}
+function checkedRow(f,a){const k=String(f.j),row=a?.refs[k];if(!row)return null;const updated=a.live?.[k];return updated?{...row,...updated}:(['v06','v07'].includes(row.id)?null:row)}
+function pinFrame(f,d,row){return row.o?{...f,P:row.P,o:row.o}:registeredFrame(f,d,row.P)}
+function paintProjection(m,a,rgba){const row=checkedRow(m.f,a);if(!row||!paintSeen(rgba,row.p,m.T))return null;const d=a.photos[row.id];return {m:{...m,f:pinFrame(m.f,d,row)},gate:row.gate||d.gate}}

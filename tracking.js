@@ -31,7 +31,7 @@ function match(a,b){
  const corners=[[.15,.15],[.85,.15],[.85,.85],[.15,.85]].map(p=>trans(T,...p));
  if(corners.some(([x,y])=>!Number.isFinite(x+y)||x<-.55||y<-.55||x>1.55||y>1.55))return null;
  let area=0;for(let i=0;i<4;i++){let a=corners[i],b=corners[(i+1)%4];area+=a[0]*b[1]-a[1]*b[0]}if(area<.45||area>2.2)return null;
- return {T,count:best.length}
+ return {T,count:best.length,inliers:best.map(([p,q])=>[p.x/W,p.y/H,q.x/W,q.y/H])}
 }
 function inside(x,y,poly){let on=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])on=!on}return on}
 return {extract,match,trans,inside,W,H}
