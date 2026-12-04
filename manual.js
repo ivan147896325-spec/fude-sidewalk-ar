@@ -18,7 +18,7 @@ function createManual($,scene,mode,notice){
  const s=scene(),m=mode(),scale=Math.hypot(B[0]-A[0],B[1]-A[1])/s.designWidth;
  function project([x,y,z]){const u=x/s.designWidth,t=y/s.depth,k=1+U*u+V*t;return [0,1].map(i=>(A[i]+((1+U)*B[i]-A[i])*u+((1+V)*D[i]-A[i])*t-(i?z*scale*.7:0))/k)}
  function path(ps){g.beginPath();ps.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()}
- if(m!=='existing'){g.globalAlpha=.89;for(const face of sectionMesh(s,m)){if(face.m==='side'&&face.v[0][1]>0)continue;path(face.v.map(project));g.fillStyle=MAT[face.m];g.fill()}g.globalAlpha=1}
+ if(m!=='existing'){g.globalAlpha=.89;for(const face of sectionMesh(s,m)){if(face.m==='side'&&face.v[0][1]>0)continue;path(face.v.map(project));g.fillStyle=MAT[face.m];g.fill();texturedFace(g,face,project)}g.globalAlpha=1}
  if(!locked){path(q);g.strokeStyle='#ffdd75';g.lineWidth=2;g.setLineDash([6,4]);g.stroke();g.setLineDash([]);q.forEach(([x,y],i)=>{g.beginPath();g.arc(x,y,17,0,7);g.fillStyle=i?'#fff':'#ffda62';g.fill();g.strokeStyle='#14382d';g.stroke();g.fillStyle='#132923';g.font='bold 15px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(['角','寬','遠','長'][i],x,y)})}}
  function pos(e){const b=c.getBoundingClientRect();return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]}
  c.onpointerdown=e=>{if(locked||drag)return;const a=pos(e),ds=p.map(b=>Math.hypot((a[0]-b[0])*c.clientWidth,(a[1]-b[1])*c.clientHeight)),d=Math.min(...ds);drag={id:e.pointerId,i:d<34?ds.indexOf(d):-1,a,p:p.map(b=>b.slice())};c.setPointerCapture(e.pointerId)};

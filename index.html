@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant-TW"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1615"><meta name="robots" content="noindex,nofollow,noarchive">
-<title>福德街｜人行道實景 AR</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="field.css?v=4">
+<script>if(location.protocol!=='file:'&&!location.search&&!new URLSearchParams(location.hash.slice(1)).has('s'))location.replace('route.html'+location.hash)</script><title>福德街｜人行道實景 AR</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="field.css?v=4">
 </head><body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <symbol id="cam" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.3"/></symbol>
@@ -31,7 +31,7 @@
 <dialog id="tray" aria-labelledby="trayTitle"><div class="trayHead"><h1 id="trayTitle">視點</h1><button id="dismiss" aria-label="關閉"><svg><use href="#close"/></svg></button></div>
 <section id="p-view" hidden><div class="tabs"><button data-tab="list" aria-pressed="true">地標清單</button><button data-tab="map" aria-pressed="false">沿線位置圖</button></div><div id="places" aria-label="15 個門前視點"></div><svg id="routeMap" viewBox="0 0 340 458" aria-label="第 4 工區視點位置圖" hidden></svg></section>
 <section id="p-share" hidden><p id="shareText"></p><svg id="qrGraphic" role="img" aria-label="目前視點與方案的 QR Code"></svg><input id="shareUrl" readonly aria-label="分享連結"><button id="copy" class="primary">複製連結</button></section>
-<section id="p-tools" hidden><button class="row" id="manualFromTools">手動貼附到直角</button><button class="row" id="openLab">辦公室測試</button><button class="row" id="compare">左右對照現況與方案</button><button class="row" id="openModel">旋轉查看 3D 模型</button><button class="row" id="openContext">查看附近地標照</button><details><summary>操作方式與模擬依據</summary><p>從視點名稱選擇住家附近的地標，在安全位置手持手機，對準同一段地面。辨識成功才顯示方案。需要比對取景方向時，點畫面邊緣的「街景」即可切換。</p><p>實體方案依 A4-02、A5-02、B2 橫斷面及 C1-02，採灰偏深刷毛混凝土與可跨式緣石。標線方案為 1.5 m 綠底白邊，包含約 10 cm 示意白線。影像估位僅供會勘，門前高差、巷口與廣場轉角依核定圖說及現場為準。</p><p>相機只在裝置上處理影像，不錄音或上傳。</p><p><a download href="assets/route-built.glb">實體全段 GLB</a>　<a download href="assets/route-paint.glb">標線全段 GLB</a></p></details></section>
+<section id="p-tools" hidden><a class="row" href="route.html">GPS 與沿線自動定位</a><a class="row" href="route.html?preview=1">全段模型與鋪面分區</a><button class="row" id="manualFromTools">手動貼附到直角</button><button class="row" id="openLab">辦公室測試</button><button class="row" id="compare">左右對照現況與方案</button><button class="row" id="openModel">旋轉查看 3D 模型</button><button class="row" id="openContext">查看附近地標照</button><details><summary>操作方式與模擬依據</summary><p>從視點名稱選擇住家附近的地標，在安全位置手持手機，對準同一段地面。辨識成功才顯示方案。需要比對取景方向時，點畫面邊緣的「街景」即可切換。</p><p>實體方案依 A4-02、A5-02、B2 橫斷面及 C1-02，採灰偏深刷毛混凝土與可跨式緣石。標線方案為 1.5 m 綠底白邊，包含約 10 cm 示意白線。影像估位僅供會勘，門前高差、巷口與廣場轉角依核定圖說及現場為準。</p><p>相機只在裝置上處理影像，不錄音或上傳。</p><p><a download href="assets/route-built.glb">實體全段 GLB</a>　<a download href="assets/route-paint.glb">標線全段 GLB</a></p></details></section>
 <section id="p-test" hidden><button class="row" id="manualFromLab">手動貼附到直角</button>
 <p class="labIntro">不用開相機。選一種畫面，觀察左下的辨識狀態，再用底邊切換方案。</p>
 <button class="row" id="labClip">播放案場實拍片段 · 視點 09</button>
@@ -44,5 +44,5 @@
 <section id="p-model" hidden><canvas id="orbit" aria-label="可旋轉的 3D 人行道"></canvas><div class="tabs"><button id="spinL">左轉</button><button id="spinR">右轉</button><button id="resetRot">重設</button></div><p id="dimensions"></p></section>
 <section id="p-context" hidden><img id="landmark" alt="附近地標照片"></section>
 </dialog><noscript>請啟用 JavaScript 以使用相機與街景切換。</noscript>
-<script defer src="assets/scenes.js"></script><script defer src="qr.js"></script><script defer src="model.js"></script><script defer src="tracking.js"></script><script defer src="field-camera.js?v=4"></script><script defer src="office.js?v=4"></script><script defer src="manual.js?v=4"></script><script defer src="field-ui.js?v=4"></script>
+<script defer src="assets/scenes.js"></script><script defer src="qr.js"></script><script defer src="surface-colors.js"></script><script defer src="surface.js"></script><script defer src="model.js?v=5"></script><script defer src="tracking.js"></script><script defer src="field-camera.js?v=4"></script><script defer src="office.js?v=4"></script><script defer src="manual.js?v=5"></script><script defer src="field-ui.js?v=4"></script>
 </body></html>

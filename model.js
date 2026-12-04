@@ -26,7 +26,7 @@ function drawOrbit(){
  const fs=sectionMesh({...s,depth},mode);fs.unshift({m:'asphalt',v:[[-.22,-.4,-.02],[sw+1.05,-.4,-.02],[sw+1.05,depth+.4,-.02],[-.22,depth+.4,-.02]]});
  let floor=fs.shift();const distance=f=>f.v.map(p=>map(p)[2]).reduce((a,b)=>a+b,0)/f.v.length;
  const sides=fs.filter(f=>f.m==='side').sort((a,b)=>distance(b)-distance(a));const surf=fs.filter(f=>f.m!=='side');
- function polygon(f){const pp=f.v.map(map);ctx.beginPath();pp.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=MAT[f.m];ctx.fill()}
+ function polygon(f){const pp=f.v.map(map);ctx.beginPath();pp.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=MAT[f.m];ctx.fill();texturedFace(ctx,f,map)}
  ctx.clearRect(0,0,W,H);polygon(floor);sides.filter(f=>distance(f)>0).forEach(polygon);surf.forEach(polygon);sides.filter(f=>distance(f)<=0).forEach(polygon);
  if(mode==='built'){for(let y=1;y<depth;y++){const from=[sw-.55,y,.09],to=[sw-.50,y,.09],low=[sw-.2,y,-.01],out=[sw,y,0];ctx.strokeStyle='#7b7e75';ctx.lineWidth=.7*dpr;ctx.beginPath();[from,to,low,out].map(map).forEach(([x,v],i)=>i?ctx.lineTo(x,v):ctx.moveTo(x,v));ctx.stroke()}}
 }
