@@ -4,6 +4,7 @@
 ## 展示入口
 
 - [現場後置相機與 GPS](https://ivan147896325-spec.github.io/fude-sidewalk-ar/route.html)　辨識成功才顯示模型，GPS 僅協助縮小範圍。請站在安全位置操作。
+- [住家門前照片對照](https://ivan147896325-spec.github.io/fude-sidewalk-ar/frontage.html?view=v09)　選取沿線地標，左右拖曳分隔線比較施工前後，切換時沿用同一視角。
 - [車庫門前實拍示範](https://ivan147896325-spec.github.io/fude-sidewalk-ar/route.html?demo=1)　同一段匿名短片可暫停並比較三種畫面，42 格已預先對位及遮擋前景。
 - [沿線 3D 模型](https://ivan147896325-spec.github.io/fude-sidewalk-ar/route.html?preview=1)　拖曳旋轉，以里程或地點鍵查看住家、136 巷與廣場。道路襯底供模型閱讀，未建立逐棟建物。下載 GLB 內含兩個場景。
 - [辦公室手動貼附](https://ivan147896325-spec.github.io/fude-sidewalk-ar/?manual=1#s=v09&m=built)　用桌角、自選照片或鏡頭定格，依「角、寬、長、遠」四點調整透視，固定後切換方案。不需在工區。
