@@ -2,9 +2,9 @@
 function createFieldCamera({video,overlay,onState,onTracking}){
  const G=GroundTrack,W=G.W,H=G.H,scratch=document.createElement('canvas');scratch.width=W;scratch.height=H;
  const sg=scratch.getContext('2d',{willReadFrequently:true}),ctx=overlay.getContext('2d');
- let generation=0,frameTimer=0,stream=null,scene=null,mode='built',refs=[],mesh=[],refTicket=0,refOK=false,running=false;
+ let getTestFrame=null,generation=0,frameTimer=0,stream=null,scene=null,mode='built',refs=[],mesh=[],refTicket=0,refOK=false,running=false;
  function clear(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,overlay.width,overlay.height)}
- function stop(){generation++;clearTimeout(frameTimer);running=false;if(stream){stream.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=null}video.pause();video.srcObject=null;clear()}
+ function stop(){getTestFrame=null;generation++;clearTimeout(frameTimer);running=false;if(stream){stream.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=null}video.pause();video.srcObject=null;clear()}
  function sample(im,w,h){
   const unit=Math.max(w,h)/W,dx=(W-w/unit)/2,dy=(H-h/unit)/2;sg.fillStyle='#303030';sg.fillRect(0,0,W,H);
   sg.drawImage(im,dx,dy,w/unit,h/unit);return {data:sg.getImageData(0,0,W,H).data,unit,dx,dy}
@@ -22,12 +22,13 @@ function createFieldCamera({video,overlay,onState,onTracking}){
  }
  function tick(t){
   if(t!==generation||!running)return;
-  if(video.readyState>=2&&video.videoWidth&&video.videoHeight){
+  const frame=getTestFrame?getTestFrame():(video.readyState>=2&&video.videoWidth&&video.videoHeight?{im:video,w:video.videoWidth,h:video.videoHeight}:null);
+  if(frame){
    const cw=overlay.clientWidth,ch=overlay.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
    if(cw&&ch){if(overlay.width!==Math.round(cw*dpr)||overlay.height!==Math.round(ch*dpr)){overlay.width=Math.round(cw*dpr);overlay.height=Math.round(ch*dpr)}clear();
     if(mode==='existing')onTracking('僅顯示現況');
     else if(refOK&&refs.length>=12){try{
-     const vw=video.videoWidth,vh=video.videoHeight,{data,unit,dx,dy}=sample(video,vw,vh);
+     const {im,w:vw,h:vh}=frame,{data,unit,dx,dy}=sample(im,vw,vh);
      const pts=G.extract(data),matched=G.match(refs,pts);
      if(matched){const k=Math.max(cw/vw,ch/vh),ox=(cw-vw*k)/2,oy=(ch-vh*k)/2;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=.84;
       for(const face of mesh){const pts=face.v.map(p=>{const [u,v]=G.trans(matched.T,...p);return [ox+(u*W-dx)*unit*k,oy+(v*H-dy)*unit*k]});if(pts.some(p=>!p.every(Number.isFinite)))continue;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=MAT[face.m];ctx.fill()}
@@ -37,6 +38,7 @@ function createFieldCamera({video,overlay,onState,onTracking}){
     else onTracking('等候對位參考')
    }
   }
+  if(!frame){clear();if(getTestFrame)onTracking('等待測試畫面')}
   frameTimer=setTimeout(()=>tick(t),125)
  }
  async function start(){
@@ -54,5 +56,6 @@ function createFieldCamera({video,overlay,onState,onTracking}){
    running=true;onState('live',settings.facingMode==='environment'?'即時後置相機':'即時相機');tick(t)
   }catch(e){if(t!==generation)return;stop();let msg=({NotAllowedError:'相機未獲授權。可允許相機後重試。',NotFoundError:'此裝置未找到可用相機。',NoRearCamera:'未找到後置相機。',NotReadableError:'相機正被其他程式使用。',AbortError:'相機啟動中斷，可再試一次。'})[e.name]||'相機無法啟動，可重新開啟。';onState('failed',msg)}
  }
- return {select,start,stop}
+ function test(frameProvider){stop();getTestFrame=frameProvider;running=true;onState('test','');tick(generation)}
+ return {select,start,stop,test}
 }
