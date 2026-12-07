@@ -34,7 +34,7 @@ function frame(now){
  dirty=false;s+=(target-s)*k;pitch+=(tilt-pitch)*k;
  let [x,y,z]=point(s),a=point(s-1),b=point(s+1),[dx,,dz]=norm([b[0]-a[0],0,b[2]-a[2]]);
  let eye=[x-.75*dz,y+1.56,z+.75*dx],d=[-dx*Math.cos(pitch),-Math.sin(pitch),-dz*Math.cos(pitch)],r=norm(cross(d,[0,1,0])),u=cross(r,d),row=(v,k)=>[...v.map(n=>n*k),-dot(v,eye)*k],q=row(d,1),f=1.43*Math.max(innerWidth,innerHeight);
- gpu.draw([row(r,f/innerWidth),row(u,f/innerHeight),q.map((n,i)=>i===3?n-.12:n),q],paint?'paint':'built',1,!cam);
+ gpu.draw([row(r,f/innerWidth),row(u,f/innerHeight),q.map((n,i)=>i===3?n-.12:n),q],paint?'paint':'built',1,!cam,null,null,true);
  out.textContent=!started?'從水漾廣場出發，往任一方向走都算往北':target<=0?'已到北端':(133-target).toFixed(1)+' m · '+(cam?'相機':'3D')+' · '+(!run?'暫停':motion?'每步估算 70 公分':'可按「走一步」');
 }
 function advance(){if(!run)return;target=Math.max(0,target-.7);dirty=true;if(!target){run=false;go.textContent='重新模擬'}}
