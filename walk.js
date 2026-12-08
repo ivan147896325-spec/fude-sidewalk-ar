@@ -8,7 +8,7 @@ if(!history.state?.walk&&url.searchParams.get('office')!=='1'){
  badge.onpointerdown=e=>{cancel();x=e.clientX;y=e.clientY;badge.setPointerCapture(e.pointerId);timer=setTimeout(()=>switchView(true),1200)};
  badge.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>18)cancel()};
  badge.onpointerup=badge.onpointercancel=badge.onlostpointercapture=cancel;
- const s=document.createElement('script');s.src='corridor.js?v=13';document.body.append(s);return
+ const s=document.createElement('script');s.src='corridor.js?v=18';document.body.append(s);return
 }
 document.body.innerHTML=`<style>
 #room{position:fixed;inset:0;background:#243833;color:white}
@@ -61,5 +61,5 @@ v.onplaying=()=>{cam=dirty=true};window.onresize=()=>dirty=true;
 document.onvisibilitychange=()=>{if(document.hidden&&run)go.click()};
 window.onpagehide=()=>{window.removeEventListener('devicemotion',sense);v.srcObject?.getTracks().forEach(t=>t.stop())};
 window.onpageshow=e=>{if(e.persisted)location.reload()};
-Promise.all([makeRoadGL(el('canvas'),'assets/walk45.glb?v=17'),fetch('assets/corridor-meta.json').then(r=>r.json()),fetch('assets/walk45.json?v=17').then(r=>r.json())]).then(([g,m,track])=>{gpu=g;stations=m.stations;south=track;start=133+south[south.length-1][0];s=target=start;go.disabled=false;go.textContent='模擬';requestAnimationFrame(frame)}).catch(()=>out.textContent='模型載入失敗，請重新整理')
+Promise.all([makeRoadGL(el('canvas'),'assets/walk45.glb?v=18'),fetch('assets/corridor-meta.json').then(r=>r.json()),fetch('assets/walk45.json?v=18').then(r=>r.json())]).then(([g,m,track])=>{gpu=g;stations=m.stations;south=track;start=133+south[south.length-1][0];s=target=start;go.disabled=false;go.textContent='模擬';requestAnimationFrame(frame)}).catch(()=>out.textContent='模型載入失敗，請重新整理')
 })();
