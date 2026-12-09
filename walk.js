@@ -8,7 +8,7 @@ if(!history.state?.walk&&url.searchParams.get('office')!=='1'){
  badge.onpointerdown=e=>{cancel();x=e.clientX;y=e.clientY;badge.setPointerCapture(e.pointerId);timer=setTimeout(()=>switchView(true),1200)};
  badge.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>18)cancel()};
  badge.onpointerup=badge.onpointercancel=badge.onlostpointercapture=cancel;
- const s=document.createElement('script');s.src='corridor.js?v=25';document.body.append(s);return
+ const s=document.createElement('script');s.src='corridor.js?v=26';document.body.append(s);return
 }
 document.body.innerHTML=`<style>
 #room{position:fixed;inset:0;background:#243833;color:white}
