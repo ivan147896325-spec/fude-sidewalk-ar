@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const R=require('../field-registration.js');
 const g=require('../assets/field-anchors.json').groups[0];
 const c=R.intrinsics(393,668,706,1201);
@@ -20,20 +20,39 @@ assert.equal(R.acceptUpdate({...pose,kind:'single',yaw:pose.yaw+.2},pose),false)
 assert.equal(R.acceptUpdate({...pose,kind:'single',eye:[eye[0]+3,eye[1],eye[2]]},pose),false);
 assert.ok(R.acceptUpdate({...pose,kind:'single',eye:[eye[0]+.25,eye[1],eye[2]]},pose));
 assert.ok(R.predict(a,sample(raw,6000),6000,{...gps,z:gps.z-10},y).eye[2]<eye[2]-7);
-const code=require('node:fs').readFileSync(require('node:path').join(__dirname,'../corridor.js'),'utf8');
-const fn=code.slice(code.indexOf('function drawField('),code.indexOf('function track(t)'));
-const labels=[],draws=[],seq=[{id:'pair',observedAt:1000},{id:'miss',observedAt:1500},{id:'miss',observedAt:2000},{id:'single',observedAt:2500},{id:'miss',observedAt:3000}];let i=0;
-const stub={...R,solve:({hit})=>hit?.id==='pair'?pose:hit?.id==='single'?{...pose,kind:'single',anchors:['white-line-turn']}:null};
-const factory=new Function('FieldRegistration','detector','gpu','msg','gps','v','group',`let registration=null,registrationEpoch=null,fieldHeight=null,fieldObserved=false,poseBias=null,visualAt=0,visual=null,mode='built';${fn};return {drawField,setMode:m=>mode=m};`);
-const ui=factory(stub,{clear(){},read(){return seq[i++]}},{draw(...args){draws.push(args)},clear(){draws.push('clear')}},s=>labels.push(s),gps,{},g);
-for(const t of [1000,1500,2000,2500,3000])ui.drawField(g,sample(raw,t),c,t,216,eye,real,y,true);
-assert.ok(draws.length===5&&draws.every(x=>x!=='clear'));
-assert.ok(labels[0].includes('雙藍漆')&&labels[1].includes('保留對位')&&labels[2].includes('保留對位')&&labels[3].includes('單點估計')&&labels[4].includes('保留對位'));
-ui.drawField(g,sample(raw,3000),c,3200,216,eye,real,y,false);
-assert.ok(draws.at(-1)!=='clear'&&labels.at(-1).includes('姿態暫停'));
-ui.setMode('existing');ui.drawField(g,sample(raw,3300),c,3300,216,eye,real,y,false);
-assert.equal(draws.at(-1),'clear');
-const none=factory({...R,solve:()=>null},{clear(){},read(){return null}},{draw(){draws.push('fallback')},clear(){draws.push('clear')}},s=>labels.push(s),gps,{},g);
-none.drawField(g,sample(raw,1000),c,1000,216,eye,real,y,true);
-assert.ok(draws.at(-1)==='fallback'&&labels.at(-1).includes('GPS＋姿態估計'));
-console.log('PASS: original vertices, pose continuity, six marker-loss turns, GPS jitter and walking, single-point gating, video-state replay, sensor interruption, existing mode and initial GPS fallback');
+// Exercise the active RoutePose integration, including the original sloping
+// road mesh. The earlier drawField integration was removed from corridor.js.
+const geometry=require('../assets/route-geometry.json'),anchors=require('../assets/field-anchors.json');
+const P=new Function('FieldRegistration',fs.readFileSync(path.join(__dirname,'../route-pose.js'),'utf8')+';return RoutePose;')(R);
+function observations(eye,b){
+ const middle=g.anchors[0].position.map((v,i)=>(v+g.anchors[1].position[i])/2);
+ const p=R.project(middle,eye,b,c),q=R.project(middle.map((v,i)=>v+g.roadDirection[i]),eye,b,c);
+ const a=(q[0]-p[0])*c.width/((q[1]-p[1])*c.height),whiteLine={a,b:p[0]*c.width-a*p[1]*c.height,width:c.width,height:c.height,kind:'white',quality:1,coverage:1,span:1};
+ const ringCandidates=g.anchors.map(a=>{const center=R.project(a.position,eye,b,c);return {center,confidence:.98,observed:true,whiteSide:Math.sign(center[0]*c.width-whiteLine.a*center[1]*c.height-whiteLine.b)}});
+ return {whiteLine,ringCandidates};
+}
+let worstPixelShift=0;
+for(const z of [202,207,215]){
+ const ground=P.groundAt(geometry.zones[5],-2.8,z,y),cameraEye=[-2.8,ground+1.7,z],tracker=P.create(geometry,anchors);
+ const args={zone:'5',station:216,gps:{x:cameraEye[0],z,acc:4},raw,sample:s,camera:c,groundY:ground,roadDirection:g.roadDirection};
+ const hit=observations(cameraEye,real),first=tracker.update({...args,hit,now:1000});
+ assert.equal(first.label,'雙藍漆外角對位');assert.ok(near(first.eye,cameraEye));assert.ok(Math.abs(first.height-1.7)<1e-8);
+ const next=tracker.update({...args,hit:null,now:1016});
+ assert.ok(near(next.eye,cameraEye),'the first marker-free frame must preserve the paired camera elevation');
+ for(const anchor of g.anchors){
+  const before=R.project(anchor.position,first.eye,first.basis,c),after=R.project(anchor.position,next.eye,next.basis,c);
+  const shift=Math.hypot((after[0]-before[0])*c.width,(after[1]-before[1])*c.height);worstPixelShift=Math.max(worstPixelShift,shift);
+  assert.ok(shift<1e-6,`exact original mesh anchor moved ${shift} px immediately after pairing`);
+ }
+ for(const [t,h,p,r] of [[1500,0,18,0],[1900,20,20,2],[2400,55,22,7],[2900,75,28,10],[3500,95,22,5],[4200,180,25,-12]]){
+  const q=tracker.update({...args,raw:basis(h+12,p,r),sample:sample(basis(h+12,p,r),t),now:t,hit:null});
+  assert.ok(near(q.eye,cameraEye));assert.ok(q.basis.every((v,i)=>near(v,basis(h,p,r)[i])));
+  assert.match(q.label,/沿線連續追蹤/);
+ }
+ const paused=tracker.update({...args,now:4500,hit:null,fresh:false});assert.ok(near(paused.eye,cameraEye));assert.match(paused.label,/姿態暫停/);
+ const reacquired=tracker.update({...args,now:5000,hit});assert.equal(reacquired.label,'雙藍漆外角對位');assert.ok(near(reacquired.eye,cameraEye));
+ const resetEpoch=tracker.update({...args,now:5100,hit:null,sample:{...s,epoch:'new-reference'}});
+ assert.ok(near(resetEpoch.eye,cameraEye),'recalibrating heading retains camera height above the local road');
+ const fallback=P.create(geometry,anchors).update({...args,now:1000,hit:null});assert.match(fallback.label,/GPS＋姿態估計/);assert.ok(fallback.eye.every(Number.isFinite));
+}
+console.log(`PASS: original vertices, helper and active RoutePose continuity, six marker-loss turns, GPS jitter and walking, single-point gating, sensor interruption, initial GPS fallback; worst paired-to-next-frame mesh anchor shift ${worstPixelShift.toExponential(2)} px`);

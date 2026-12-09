@@ -11,7 +11,6 @@ const photo = process.argv[2] || process.env.FIELD_SCREENSHOT;
 if (!photo || !fs.existsSync(photo)) throw new Error('Pass the latest 706×1536 on-site screenshot as FIELD_SCREENSHOT or the first argument.');
 const meta = JSON.parse(fs.readFileSync(path.join(root, 'assets/corridor-meta.json')));
 const a = meta.stations[0];
-const whiteAnchor = JSON.parse(fs.readFileSync(path.join(root, 'assets/field-anchors.json'))).groups[0].anchors.find(a=>a.id==='white-line-turn').position;
 const position = {latitude:a[5] - (201.5-a[3])/110790, longitude:a[4]+(-1-a[1])/101000, accuracy:3};
 const contentTypes = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.mp4':'video/mp4','.bin':'application/octet-stream'};
 const served = new Set();
@@ -118,25 +117,37 @@ const server = http.createServer((req,res)=>{
     await page.waitForTimeout(300);
     const continuedDraws=await page.evaluate(()=>window.__fieldTest.draws);
     assert.ok(continuedDraws>liveDraws,`actual photograph and live sensors must render an overlay before stale-state check: ${status}`);
-    const renderedCorner=await page.evaluate(p=>{const m=window.__fieldTest.matrix,w=document.getElementById('world').clientWidth,h=document.getElementById('world').clientHeight;const v=[...p,1],q=[0,1,2,3].map(i=>v.reduce((sum,x,j)=>sum+x*m[i+4*j],0));return[(q[0]/q[3]+1)*w/2,(1-q[1]/q[3])*h/2];},whiteAnchor);
-    const measuredBlue=[298/706*393,(834-197)/1201*668];
-    const renderedCornerError=Math.hypot(renderedCorner[0]-measuredBlue[0],renderedCorner[1]-measuredBlue[1]);
-    assert.ok(renderedCornerError<7,`rendered original curb/AC vertex must land on the photographed blue ring (error ${renderedCornerError.toFixed(2)} CSS px)`);
+    // This screenshot has no recorded IMU/GPS stream, so it verifies the live
+    // integration and controls, not an independent field alignment accuracy.
+    const matrixBefore = await page.evaluate(()=>window.__fieldTest.matrix);
+    assert.ok(matrixBefore.length===16 && matrixBefore.every(Number.isFinite),'live route pose produces a finite WebGL projection');
+    const saturation=page.locator('#modelSaturation');
+    await saturation.focus();await saturation.press('Home');
+    assert.equal(await page.locator('#modelSaturationValue').textContent(),'0%');
+    assert.equal(await page.locator('#world').evaluate(el=>el.style.filter),'saturate(0)');
+    await saturation.press('End');
+    assert.equal(await page.locator('#modelSaturationValue').textContent(),'200%');
+    assert.equal(await page.locator('#world').evaluate(el=>el.style.filter),'saturate(2)');
+    for(const id of ['video','front'])assert.equal(await page.locator('#'+id).evaluate(el=>el.style.filter),'');
+    assert.equal(await page.locator('#video').isVisible(),true,'saturation control preserves live camera');
 
-    // Sensor loss must not retain a pose and keep drawing it indefinitely.
+    // V44+ explicitly keeps the model during brief sensor interruption and
+    // labels the held pose as an estimate, as requested for continuous viewing.
     await page.evaluate(()=>window.__fieldTest.sensorEnabled=false);
     await page.waitForTimeout(650);
     const staleDraws=await page.evaluate(()=>window.__fieldTest.draws);
+    const staleMatrix=await page.evaluate(()=>window.__fieldTest.matrix);
     await page.waitForTimeout(300);
-    assert.equal(await page.evaluate(()=>window.__fieldTest.draws),staleDraws,'stale orientation must clear the live overlay');
+    assert.ok(await page.evaluate(()=>window.__fieldTest.draws)>staleDraws,'brief sensor loss retains the model estimate');
+    assert.deepEqual(await page.evaluate(()=>window.__fieldTest.matrix),staleMatrix,'without new pose or GPS the projection stays fixed');
     const staleStatus=await page.locator('#status').textContent();
-    assert.match(staleStatus,/感測|姿態|方向/,'sensor loss must have a truthful visible state');
+    assert.match(staleStatus,/姿態暫停.*估計/,'held orientation must have a truthful visible state');
     await page.evaluate(()=>window.__fieldTest.sensorEnabled=true);
     await page.waitForTimeout(650);
     const recoveredStatus=await page.locator('#status').textContent();
     assert.ok(!/模型載入失敗|暫時無法|相機開啟失敗/.test(recoveredStatus),recoveredStatus);
     assert.deepEqual(errors,[],'no uncaught application errors');
     assert.deepEqual(failed,[],'no failed application requests');
-    console.log(JSON.stringify({result:'passed',initialStatus:status,staleStatus,recoveredStatus,liveOverlayDrawsIn300ms:continuedDraws-liveDraws,renderedCornerErrorCssPixels:renderedCornerError,fixtureFrames:liveBefore.frames,checked:['real route entry and script injection','original combined GLB loaded','existing mode clears','zone 5 model renders','zone 4/5 preview switch','camera resumes','actual WebGL corner matches photographed blue ring','stale sensor clears','sensor recovery','no JS errors or failed requests']},null,2));
+    console.log(JSON.stringify({result:'passed',initialStatus:status,staleStatus,recoveredStatus,liveOverlayDrawsIn300ms:continuedDraws-liveDraws,fixtureFrames:liveBefore.frames,checked:['real route entry and script injection','original combined GLB loaded','existing mode clears','zone 5 model renders','zone 4/5 preview switch','camera resumes','finite current route projection','live model-only saturation control','sensor interruption preserves estimated pose','sensor recovery','no JS errors or failed requests']},null,2));
   } finally {if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1;});

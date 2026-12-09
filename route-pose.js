@@ -42,17 +42,24 @@ const RoutePose=(()=>{
   }
   return {yaw,pitch,kind:white?'白線方向':'紅線方向'};
  }
- function blueFit(g,hit,eye,b,c,acc){
+ function blueFit(g,hit,eye,b,c,acc,roadDirection){
   const candidates=(hit?.ringCandidates||[]).filter(p=>p.observed!==false&&p.confidence>=.6),max=clamp(acc+1,2,6);
-  if(!candidates.length)return null;
+  const forward=roadDirection&&norm([roadDirection[0],0,roadDirection[2]]);
+  if(!candidates.length||!forward)return null;
   const all=[];
   for(const p of candidates){const r=R.ray(p.center,b,c);if(r[1]>=-.08)continue;
    for(const [a,z] of g.edges){
+    const sx=z[0]-a[0],sz=z[2]-a[2],length=Math.hypot(sx,sz);
+    // An unnamed ring cannot choose a perpendicular curb step as its identity.
+    if(length<1e-8||Math.abs((sx*forward[0]+sz*forward[2])/length)<.75)continue;
     const rough=closest(eye,a,z);if(rough.d>28)continue;
     const y=rough.q[1],t=(eye[1]-y)/-r[1];if(t<.3||t>23)continue;
-    const point=eye.map((v,i)=>v+r[i]*t),near=closest(point,a,z);
+    const point=eye.map((v,i)=>v+r[i]*t),along=((point[0]-a[0])*sx+(point[2]-a[2])*sz)/(length*length);
     // A generic mark fixes its perpendicular distance to an actual curb/AC
     // segment. It is not a named corner and cannot independently solve range.
+    // Reject points beyond the segment instead of snapping to its endpoint.
+    if(along<0||along>1)continue;
+    const q=a.map((v,i)=>v+along*(z[i]-v)),near={q,d:Math.hypot(point[0]-q[0],point[2]-q[2])};
     if(near.d>max)continue;
     const dx=near.q[0]-point[0],dz=near.q[2]-point[2],e=[eye[0]+dx,eye[1],eye[2]+dz],proj=R.project(near.q,e,b,c);
     if(!proj||Math.hypot((proj[0]-p.center[0])*c.width,(proj[1]-p.center[1])*c.height)>Math.max(c.width,c.height)*.04)continue;
@@ -64,18 +71,22 @@ const RoutePose=(()=>{
   return a;
  }
  function create(geo,anchors){
-  let state=null,lastZone=null,seen=null,lastPairHeight=null;
+  let state=null,lastZone=null,seen=null,lastCameraHeight=null;
   const zoneState={4:null,5:null};
-  function clear(){state=null;lastZone=null;seen=null;lastPairHeight=null;zoneState[4]=zoneState[5]=null}
+  function clear(){state=null;lastZone=null;seen=null;lastCameraHeight=null;zoneState[4]=zoneState[5]=null}
   function update({zone,station,gps,raw,sample,camera,now,hit,groundY,roadDirection,fresh=true}){
    const g=geo.zones[zone];if(!g||!raw||!gps)return null;
    const gx=gps.smoothX??gps.x,gz=gps.smoothZ??gps.z,ground=groundAt(g,gx,gz,groundY),epoch=sample.epoch;
    if(state&&state.epoch!==epoch){state=null;seen=null}
-   let eye=[gx,ground+(lastPairHeight??1.70),gz],yaw=0,pitch=0,height=lastPairHeight??1.70;
+   let eye=[gx,ground+(lastCameraHeight??1.70),gz],yaw=0,pitch=0,height=lastCameraHeight??1.70,gpsRef=[gx,gz];
    if(state){
     const dx=gx-state.gps[0],dz=gz-state.gps[1],d=Math.hypot(dx,dz),noise=clamp(.55*Math.max(gps.acc||3,state.acc||3),.6,3),moving=Number.isFinite(gps.speed)&&gps.speed>.65;
     const gain=moving?1:d<=noise?0:d>=2*noise?1:(d-noise)/noise;
     eye=[state.eye[0]+dx*gain,state.eye[1],state.eye[2]+dz*gain];
+    // Advance this reference only by displacement actually applied to the eye.
+    // A heading-only line observation must not discard sub-deadband walking
+    // steps; they must accumulate until movement exceeds GPS uncertainty.
+    gpsRef=[state.gps[0]+dx*gain,state.gps[1]+dz*gain];
     height=state.height;yaw=state.yaw;pitch=state.pitch;
     const local=groundAt(g,eye[0],eye[2],ground);
     // Preserve calibrated height above the actual road surface, including grade.
@@ -86,22 +97,25 @@ const RoutePose=(()=>{
    if(fresh&&hit&&!hit.sameFrame&&!hit.following){
     seen=null;let accepted=false;
     if(pairGroup&&hit.ringCandidates?.length>=2){
-     const prev=state?.groupId===pairGroup.id?{...state,eye,basis:basis(raw,yaw,pitch),anchors:state.anchors||[],height}:null;
-     const found=R.solve({group:pairGroup,hit,basis:raw,camera,gps,prior:prev,calibratedHeight:lastPairHeight,absolute:sample.absolute});
+     // The pair solver measures height above its anchors' mean elevation;
+     // continuous tracking measures height above the road beneath the camera.
+     const anchorY=pairGroup.anchors.reduce((sum,a)=>sum+a.position[1],0)/pairGroup.anchors.length,referenceHeight=eye[1]-anchorY;
+     const prev=state?.groupId===pairGroup.id?{...state,eye,basis:basis(raw,yaw,pitch),anchors:state.anchors||[],height:referenceHeight}:null;
+     const found=R.solve({group:pairGroup,hit,basis:raw,camera,gps,prior:prev,calibratedHeight:lastCameraHeight===null?null:referenceHeight,absolute:sample.absolute});
      if(found?.kind==='pair'){
-      eye=found.eye.slice();yaw=found.yaw;pitch=0;height=found.height;lastPairHeight=height;state={...found,eye:eye.slice(),yaw,pitch,height,gps:[gx,gz],acc:gps.acc,epoch,at:now,zone,groupId:pairGroup.id};seen={kind:'雙藍漆外角對位',at:now,zone};accepted=true;
+      eye=found.eye.slice();yaw=found.yaw;pitch=0;height=eye[1]-groundAt(g,eye[0],eye[2],ground);lastCameraHeight=height;state={...found,eye:eye.slice(),yaw,pitch,height,gps:[gx,gz],acc:gps.acc,epoch,at:now,zone,groupId:pairGroup.id};seen={kind:'雙藍漆外角對位',at:now,zone};accepted=true;
      }
     }
     if(!accepted){
      const dir=pairGroup?pairGroup.roadDirection:direction(g,eye,roadDirection),line=lineFit(hit,raw,camera,dir,yaw,pitch);
      if(line){yaw=wrap(yaw+wrap(line.yaw-yaw)*.5);pitch=pitch*.65+line.pitch*.35;}
-     const b=basis(raw,yaw,pitch),blue=blueFit(g,hit,eye,b,camera,gps.acc||3);
+     const b=basis(raw,yaw,pitch),blue=blueFit(g,hit,eye,b,camera,gps.acc||3,dir);
      if(blue){
       const cap=1.2,mag=Math.hypot(blue.dx,blue.dz),gain=Math.min(.85,cap/(mag||1));
       eye[0]+=blue.dx*gain;eye[2]+=blue.dz*gain;eye[1]=groundAt(g,eye[0],eye[2],ground)+height;
      }
      if(line||blue){
-      state={eye:eye.slice(),yaw,pitch,height,gps:[gx,gz],acc:gps.acc,epoch,at:now,zone,groupId:null,anchors:[]};
+      state={eye:eye.slice(),yaw,pitch,height,gps:gpsRef,acc:gps.acc,epoch,at:now,zone,groupId:null,anchors:[]};
       seen={kind:blue?(line?line.kind+'＋藍漆邊界估計':'藍漆邊界估計'):line.kind+'估計',at:now,zone};accepted=true;
      }
     }
