@@ -14,16 +14,16 @@ const FieldPin=(()=>{
   let active=false,sub=false,latest=null,rate=null,serial=0,timer=0,acc=I.slice(),prev=null,epoch=0;
   const angle=()=>window.screen?.orientation?.angle??window.orientation??0;
   function got(){if(!sub){sub=true;clearTimeout(timer);onChange?.('轉向輔助已啟用')}}
-  const recv=e=>{const r=attitude(e.alpha,e.beta,e.gamma,angle());if(!active||!r)return;latest={r,kind:'orientation',screen:angle(),t:performance.now()};got()};
+  const recv=e=>{const compass=Number.isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0?e.webkitCompassHeading:null;const absolute=e.absolute===true||e.type==='deviceorientationabsolute';const r=attitude(compass!==null?360-compass:e.alpha,e.beta,e.gamma,angle());if(!active||!r)return;latest={r,kind:'orientation',absolute:compass!==null||absolute,screen:angle(),t:performance.now()};got()};
   const raw=e=>{if(!active||!e.rotationRate)return;const {alpha:z,beta:x,gamma:y}=e.rotationRate,t=performance.now();if(![x,y,z].every(Number.isFinite)||Math.hypot(x,y,z)>450){prev=null;rate=null;epoch++;return}const dt=prev?(t-prev.t)/1000:0;
    if(!prev||dt<=0||dt>.15||prev.screen!==angle()){acc=I.slice();epoch++}
    else acc=mul(acc,increment((prev.x+x)/2,(prev.y+y)/2,(prev.z+z)/2,dt));
    prev={x,y,z,t,screen:angle()};rate={r:mul(acc,attitude(0,0,0,angle())),screen:angle(),kind:'rate',epoch,t};got()};
-  function off(){serial++;clearTimeout(timer);window.removeEventListener('deviceorientation',recv);window.removeEventListener('devicemotion',raw);active=sub=false;latest=rate=prev=null;acc=I.slice();epoch++}
+  function off(){serial++;clearTimeout(timer);window.removeEventListener('deviceorientation',recv);window.removeEventListener('deviceorientationabsolute',recv);window.removeEventListener('devicemotion',raw);active=sub=false;latest=rate=prev=null;acc=I.slice();epoch++}
   function permitted(C){if(!C)return Promise.resolve(false);try{return typeof C.requestPermission==='function'?Promise.resolve(C.requestPermission()).then(v=>v==='granted',()=>false):Promise.resolve(true)}catch{return Promise.resolve(false)}}
   async function enable(){if(active)return;const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent,key=++serial;if(!D&&!M){onChange?.('沒有方向感測，仍可用鏡頭校正');return}
    const [orient,rates]=await Promise.all([permitted(D),permitted(M)]);if(key!==serial)return;if(!orient&&!rates){onChange?.('未開啟方向感測，仍可用鏡頭校正');return}
-   active=true;if(orient)window.addEventListener('deviceorientation',recv);if(rates)window.addEventListener('devicemotion',raw);
+   active=true;if(orient){window.addEventListener('deviceorientation',recv);window.addEventListener('deviceorientationabsolute',recv);}if(rates)window.addEventListener('devicemotion',raw);
    timer=setTimeout(()=>{if(active&&!sub)onChange?.('未收到方向資料，仍可用鏡頭校正')},1800)}
   return {enable,off,sample(t){return [latest,rate].find(s=>s&&s.screen===angle()&&t-s.t<230)||null}}
  }
