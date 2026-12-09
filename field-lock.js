@@ -3,6 +3,9 @@
 const FieldPin=(()=>{
  const I=[1,0,0,0,1,0,0,0,1],mul=(a,b)=>Array.from({length:9},(_,i)=>{let k=(i/3|0)*3,c=i%3;return a[k]*b[c]+a[k+1]*b[c+3]+a[k+2]*b[c+6]}),tr=a=>[a[0],a[3],a[6],a[1],a[4],a[7],a[2],a[5],a[8]],rad=Math.PI/180;
  const RX=a=>[1,0,0,0,Math.cos(a),-Math.sin(a),0,Math.sin(a),Math.cos(a)],RY=a=>[Math.cos(a),0,Math.sin(a),0,1,0,-Math.sin(a),0,Math.cos(a)],RZ=a=>[Math.cos(a),-Math.sin(a),0,Math.sin(a),Math.cos(a),0,0,0,1];
+ // Device axes stay in the natural (portrait) frame. Columns of this matrix
+ // are screen-camera right/down/forward expressed in east/north/up.
+ // W3C deviceorientation uses intrinsic Z-X'-Y'' rotations, not yaw/pitch/roll.
  function attitude(a,b,g,screen){if(![a,b,g,screen].every(Number.isFinite))return null;return [RZ(a*rad),RX(b*rad),RY(g*rad),RZ(-screen*rad),[1,0,0,0,-1,0,0,0,-1]].reduce(mul)}
  function rotation(ref,now,T,at){
   if(!ref||!now||ref.screen!==now.screen||ref.kind!==now.kind||ref.epoch!==now.epoch||now.t<ref.t||at-now.t>230||at-ref.t>380)return null;
@@ -11,21 +14,44 @@ const FieldPin=(()=>{
  }
  function increment(x,y,z,seconds){const n=Math.hypot(x,y,z),t=n*rad*seconds;if(!n)return I.slice();x/=n;y/=n;z/=n;const c=Math.cos(t),s=Math.sin(t),h=1-c;return [c+x*x*h,x*y*h-z*s,x*z*h+y*s,y*x*h+z*s,c+y*y*h,y*z*h-x*s,z*x*h-y*s,z*y*h+x*s,c+z*z*h]}
  function sensor(onChange){
-  let active=false,sub=false,latest=null,rate=null,serial=0,timer=0,acc=I.slice(),prev=null,epoch=0;
+  let active=false,sub=false,latest=null,absoluteLatest=null,rate=null,serial=0,timer=0,acc=I.slice(),prev=null,epoch=0;
   const angle=()=>window.screen?.orientation?.angle??window.orientation??0;
   function got(){if(!sub){sub=true;clearTimeout(timer);onChange?.('轉向輔助已啟用')}}
-  const recv=e=>{const compass=Number.isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0?e.webkitCompassHeading:null;const absolute=e.absolute===true||e.type==='deviceorientationabsolute';let r=attitude(e.alpha,e.beta,e.gamma,angle());if(r&&compass!==null){const top=[-r[1],-r[4]],heading=Math.atan2(top[0],top[1]),target=compass*rad;if(Math.hypot(...top)>.15)r=mul(RZ(heading-target),r);else r=attitude(360-compass,e.beta,e.gamma,angle())}if(!active||!r)return;latest={r,kind:'orientation',absolute:compass!==null||absolute,screen:angle(),t:performance.now()};got()};
+  const recv=e=>{
+   if(!active)return;
+   const screen=angle(),accuracy=Number.isFinite(e.webkitCompassAccuracy)?e.webkitCompassAccuracy:null;
+   // WebKit reports heading 0 with accuracy -1 when no compass is available.
+   // That is not a north reference and must not override a relative attitude.
+   const compass=Number.isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0&&e.webkitCompassHeading<360&&(accuracy===null||accuracy>=0)?e.webkitCompassHeading:null;
+   const absolute=e.absolute===true||e.type==='deviceorientationabsolute';
+   let r=attitude(e.alpha,e.beta,e.gamma,screen);if(!r)return;
+   if(compass!==null){
+    // CLLocationManager's heading is relative to the physical top of the
+    // device, not the top after a CSS/screen rotation. Use the natural frame
+    // to measure its heading, then rotate the entire camera basis together.
+    const natural=attitude(e.alpha,e.beta,e.gamma,0),top=[-natural[1],-natural[4]],heading=Math.atan2(top[0],top[1]),target=compass*rad;
+    if(Math.hypot(...top)>.15)r=mul(RZ(heading-target),r);
+    else r=attitude(360-compass,e.beta,e.gamma,screen);
+   }
+   const north=compass!==null||absolute;
+   latest={r,kind:'orientation',absolute:north,screen,t:performance.now(),source:e.type,epoch:serial+':'+e.type+':'+(north?'north':'relative'),headingAccuracy:compass!==null?accuracy:null};
+   // Some browsers emit relative and absolute events interleaved. A later
+   // relative event must not replace a still-fresh north-referenced sample.
+   if(north)absoluteLatest=latest;
+   else if(absoluteLatest?.source===e.type)absoluteLatest=null;
+   got();
+  };
   const raw=e=>{if(!active||!e.rotationRate)return;const {alpha:z,beta:x,gamma:y}=e.rotationRate,t=performance.now();if(![x,y,z].every(Number.isFinite)||Math.hypot(x,y,z)>450){prev=null;rate=null;epoch++;return}const dt=prev?(t-prev.t)/1000:0;
    if(!prev||dt<=0||dt>.15||prev.screen!==angle()){acc=I.slice();epoch++}
    else acc=mul(acc,increment((prev.x+x)/2,(prev.y+y)/2,(prev.z+z)/2,dt));
    prev={x,y,z,t,screen:angle()};rate={r:mul(acc,attitude(0,0,0,angle())),screen:angle(),kind:'rate',epoch,t};got()};
-  function off(){serial++;clearTimeout(timer);window.removeEventListener('deviceorientation',recv);window.removeEventListener('deviceorientationabsolute',recv);window.removeEventListener('devicemotion',raw);active=sub=false;latest=rate=prev=null;acc=I.slice();epoch++}
+  function off(){serial++;clearTimeout(timer);window.removeEventListener('deviceorientation',recv);window.removeEventListener('deviceorientationabsolute',recv);window.removeEventListener('devicemotion',raw);active=sub=false;latest=absoluteLatest=rate=prev=null;acc=I.slice();epoch++}
   function permitted(C){if(!C)return Promise.resolve(false);try{return typeof C.requestPermission==='function'?Promise.resolve(C.requestPermission()).then(v=>v==='granted',()=>false):Promise.resolve(true)}catch{return Promise.resolve(false)}}
-  async function enable(){if(active)return;const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent,key=++serial;if(!D&&!M){onChange?.('沒有方向感測，仍可用鏡頭校正');return}
-   const [orient,rates]=await Promise.all([permitted(D),permitted(M)]);if(key!==serial)return;if(!orient&&!rates){onChange?.('未開啟方向感測，仍可用鏡頭校正');return}
+  async function enable(){if(active)return;const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent,key=++serial;if(!D&&!M){onChange?.('此裝置沒有方向感測，可切換 3D 預覽');return}
+   const [orient,rates]=await Promise.all([permitted(D),permitted(M)]);if(key!==serial)return;if(!orient&&!rates){onChange?.('點「定位」啟用方向感測');return}
    active=true;if(orient){window.addEventListener('deviceorientation',recv);window.addEventListener('deviceorientationabsolute',recv);}if(rates)window.addEventListener('devicemotion',raw);
-   timer=setTimeout(()=>{if(active&&!sub)onChange?.('未收到方向資料，仍可用鏡頭校正')},1800)}
-  return {enable,off,sample(t){return [latest,rate].find(s=>s&&s.screen===angle()&&t-s.t<230)||null}}
+   timer=setTimeout(()=>{if(active&&!sub)onChange?.('尚未收到俯仰與朝向資料')},1800)}
+  return {enable,off,sample(t){return [absoluteLatest,latest,rate].find(s=>s&&s.screen===angle()&&t>=s.t&&t-s.t<230)||null}}
  }
  function supported(match,p){
   if(!match||match.count<15||!p)return false;

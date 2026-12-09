@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "coordinateSystem": "model-x-east-y-up-z-south",
+  "asset": "assets/walk45.glb",
+  "assetSha256": "45ee6c880a9db882c9701fc075a59f345e445561151612e54afc5f54dc8eaded",
+  "provenance": {
+    "geometry": "Original GLB curb/AC shared vertices; model unchanged.",
+    "correspondence": "User marked the roadward 90-degree corner against the blue paint within 慢 and the longitudinal turn against the blue paint outside the right white line.",
+    "scope": "Image-to-model correspondence; not an independent field survey."
+  },
+  "groups": [
+    {
+      "id": "zone5-step",
+      "zone": "5",
+      "stationRange": [
+        208,
+        228
+      ],
+      "anchors": [
+        {
+          "id": "roadward-corner",
+          "imageRole": "lane-side",
+          "position": [
+            -4.111968040466309,
+            2.2431209087371826,
+            198.9521026611328
+          ],
+          "source": {
+            "node": "5built-curb",
+            "positionAccessor": 36,
+            "vertexIndex": 1879
+          },
+          "groundSource": {
+            "node": "5lanecontext-accontext",
+            "positionAccessor": 0,
+            "vertexIndex": 510
+          }
+        },
+        {
+          "id": "white-line-turn",
+          "imageRole": "outside-white",
+          "position": [
+            -1.5673484802246094,
+            2.22564959526062,
+            198.83409118652344
+          ],
+          "source": {
+            "node": "5built-curb",
+            "positionAccessor": 36,
+            "vertexIndex": 1837
+          },
+          "groundSource": {
+            "node": "5lanecontext-accontext",
+            "positionAccessor": 0,
+            "vertexIndex": 659
+          }
+        }
+      ],
+      "baselineMeters": 2.5474145051990917,
+      "horizontalBaselineMeters": 2.5473545914348357,
+      "roadDirection": [
+        0.05611855966288095,
+        0.0,
+        0.99842411191906
+      ],
+      "roadGrade": 0.0068585727375081035,
+      "roadDirectionSource": {
+        "node": "5built-curb",
+        "positionAccessor": 36,
+        "vertexIndices": [
+          1795,
+          1837
+        ],
+        "positions": [
+          [
+            -1.7612131834030151,
+            2.201956272125244,
+            195.38497924804688
+          ],
+          [
+            -1.5673484802246094,
+            2.22564959526062,
+            198.83409118652344
+          ]
+        ]
+      }
+    }
+  ]
+}
