@@ -14,7 +14,7 @@ const FieldPin=(()=>{
   let active=false,sub=false,latest=null,rate=null,serial=0,timer=0,acc=I.slice(),prev=null,epoch=0;
   const angle=()=>window.screen?.orientation?.angle??window.orientation??0;
   function got(){if(!sub){sub=true;clearTimeout(timer);onChange?.('轉向輔助已啟用')}}
-  const recv=e=>{const compass=Number.isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0?e.webkitCompassHeading:null;const absolute=e.absolute===true||e.type==='deviceorientationabsolute';const r=attitude(compass!==null?360-compass:e.alpha,e.beta,e.gamma,angle());if(!active||!r)return;latest={r,kind:'orientation',absolute:compass!==null||absolute,screen:angle(),t:performance.now()};got()};
+  const recv=e=>{const compass=Number.isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0?e.webkitCompassHeading:null;const absolute=e.absolute===true||e.type==='deviceorientationabsolute';let r=attitude(e.alpha,e.beta,e.gamma,angle());if(r&&compass!==null){const top=[-r[1],-r[4]],heading=Math.atan2(top[0],top[1]),target=compass*rad;if(Math.hypot(...top)>.15)r=mul(RZ(heading-target),r);else r=attitude(360-compass,e.beta,e.gamma,angle())}if(!active||!r)return;latest={r,kind:'orientation',absolute:compass!==null||absolute,screen:angle(),t:performance.now()};got()};
   const raw=e=>{if(!active||!e.rotationRate)return;const {alpha:z,beta:x,gamma:y}=e.rotationRate,t=performance.now();if(![x,y,z].every(Number.isFinite)||Math.hypot(x,y,z)>450){prev=null;rate=null;epoch++;return}const dt=prev?(t-prev.t)/1000:0;
    if(!prev||dt<=0||dt>.15||prev.screen!==angle()){acc=I.slice();epoch++}
    else acc=mul(acc,increment((prev.x+x)/2,(prev.y+y)/2,(prev.z+z)/2,dt));
