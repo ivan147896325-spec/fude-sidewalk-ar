@@ -41,20 +41,20 @@ function placeRoad(pose,k,W,H){
 align.onclick=()=>{if(source!=='live'||!v.videoWidth)return;v.pause();stopLock();manual={pts:[],right:true};mile.value=nearest??gps?.s??station;size.value=100;gpsStop();align.hidden=true;bar.hidden=false;$('geo').hidden=true;for(const e of stage.querySelectorAll('header,aside'))e.style.visibility='hidden';if(mode==='existing')mode='built';markModes();drawPin()};
 stage.addEventListener('pointerdown',e=>{if(!manual||bar.contains(e.target)||e.target.closest('button,input'))return;let b=cv.getBoundingClientRect();if(manual.pts.length===2)manual.pts=[];manual.pts.push([(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]);drawPin()},true);
 mile.oninput=size.oninput=drawPin;flip.onclick=()=>{manual.right=!manual.right;drawPin()};reset.onclick=()=>{manual.pts=[];drawPin()};back.onclick=()=>{endManual();play('live')};
-function repaint(){if(manual)return drawPin();if(!gpu)return;if(automatic&&source==='live'&&!last)return placeRoad(automatic,automatic.k,cv.clientWidth,cv.clientHeight);if(source==='model'){const o=station>=136?center(station):detail?detailFocus(station):crossingFocus(station);gpu.draw(orbitProjection(o,angle,detail?zoom*Math.max(1,cv.clientHeight/cv.clientWidth*.78):zoom,pitch,cv.clientWidth/cv.clientHeight),detail==='cut'?'cutaway':(mode==='existing'?'built':mode),1,true,null,null,false,station>=136?'5':'4');$('sta').textContent=locality(station)+' · '+(station<0?'北端銜接':('B0+'+String(Math.round(station)).padStart(3,'0')));return}if(last&&mode!=='existing'&&performance.now()-timeLast<(source==='live'?390:850)){let m=last.m;if(last.orientation&&source==='live'){const t=performance.now(),T=FieldPin.rotation(last.orientation,motion.sample(t),m.T,t);if(T)m={...m,T}}gpu.draw(cameraProjection(m,last.s,cv.clientWidth,cv.clientHeight),mode,.92,false,v,last.gate,false,'4')}else gpu.clear()}
+function repaint(){if(manual)return drawPin();if(!gpu)return;if(source==='live'&&!manual){if(mode==='existing')gpu.clear();return;}if(source==='model'){const o=station>=136?center(station):detail?detailFocus(station):crossingFocus(station);gpu.draw(orbitProjection(o,angle,detail?zoom*Math.max(1,cv.clientHeight/cv.clientWidth*.78):zoom,pitch,cv.clientWidth/cv.clientHeight),detail==='cut'?'cutaway':(mode==='existing'?'built':mode),1,true,null,null,false,station>=136?'5':'4');$('sta').textContent=locality(station)+' · '+(station<0?'北端銜接':('B0+'+String(Math.round(station)).padStart(3,'0')));return}if(last&&mode!=='existing'&&performance.now()-timeLast<(source==='live'?390:850)){let m=last.m;if(last.orientation&&source==='live'){const t=performance.now(),T=FieldPin.rotation(last.orientation,motion.sample(t),m.T,t);if(T)m={...m,T}}gpu.draw(cameraProjection(m,last.s,cv.clientWidth,cv.clientHeight),mode,.92,false,v,last.gate,false,'4')}else gpu.clear()}
 async function loadMap(){if(promise)return promise;promise=(async()=>{const get=async p=>{const r=await fetch('assets/'+p);if(!r.ok)throw Error('辨識資料未載入');return r},idx=await (await get('route-index.json')).json(),parts=await Promise.all(idx.groups.map(async f=>new Uint8Array(await (await get(f)).arrayBuffer()))),all=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let at=0;for(const part of parts){all.set(part,at);at+=part.length}matcher=createRouteMatch(idx,all.buffer);pin.index(idx,audit)})().catch(e=>{promise=null;throw e});return promise}
 const pin=FieldPin.tracker();let geoNote='',motionNote='',motionFrame=0,mediaTime=-1;
 function showSensors(){const el=$('geo');el.textContent=source==='live'?[geoNote,motionNote].filter(Boolean).join(' · '):''}
 const motion=FieldPin.sensor(s=>{motionNote=s;showSensors()});
-function stopLock(){cancelAnimationFrame(liveFrame);liveFrame=0;poseBias=null;registration=null;registrationEpoch=null;visual=null;visualAt=0;relativeYaw=null;automatic=null;detector.clear();pin.clear();mediaTime=-1;last=null;timeLast=0;cancelAnimationFrame(motionFrame);motionFrame=0}
+function stopLock(){cancelAnimationFrame(liveFrame);liveFrame=0;poseBias=null;registration=null;registrationEpoch=null;lastOrientation=null;fieldObserved=false;visual=null;visualAt=0;relativeYaw=null;automatic=null;detector.clear();pin.clear();mediaTime=-1;last=null;timeLast=0;cancelAnimationFrame(motionFrame);motionFrame=0}
 let gpsWatch=null,relativeYaw=null,visual=null,visualAt=0,liveFrame=0,poseBias=null;
-let registration=null,registrationEpoch=null,fieldHeight=null;
+let registration=null,registrationEpoch=null,fieldHeight=null,lastOrientation=null,fieldObserved=false;
 function gpsStop(){requestID++;if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;gps=null;geoNote='';$('gps').setAttribute('aria-pressed','false');showSensors()}
 function gpsStart(){nearest=null;gpsStop();const id=requestID;if(!navigator.geolocation){geoNote='無法取得定位';showSensors();return}geoNote='正在取得位置';showSensors();
  gpsWatch=navigator.geolocation.watchPosition(pos=>{if(id!==requestID||source!=='live')return;
  const a=meta.stations[0],x=(pos.coords.longitude-a[4])*101000+a[1],z=(a[5]-pos.coords.latitude)*110790+a[3];let best=Infinity,k=null;
  for(const track of [meta.stations.filter(p=>p[0]<136),southStations])for(let i=1;i<track.length;i++){const p=track[i-1],q=track[i],dx=q[1]-p[1],dz=q[3]-p[3],f=Math.max(0,Math.min(1,((x-p[1])*dx+(z-p[3])*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(x-p[1]-f*dx,z-p[3]-f*dz);if(d<best){best=d;k=p[0]+f*(q[0]-p[0])}}
- const acc=pos.coords.accuracy;gps={s:k,d:best,acc,x,z,offSite:best>Math.max(40,acc+25)};if(!gps.offSite&&k!==null){nearest=nearest==null||Math.abs(k-nearest)>25?k:nearest*.65+k*.35;station=nearest}
+ const acc=pos.coords.accuracy,smoothX=gps?gps.smoothX*.65+x*.35:x,smoothZ=gps?gps.smoothZ*.65+z*.35:z;gps={s:k,d:best,acc,x,z,smoothX,smoothZ,offSite:best>Math.max(40,acc+25)};if(!gps.offSite&&k!==null){nearest=nearest==null||Math.abs(k-nearest)>25?k:nearest*.65+k*.35;station=nearest}
  geoNote=gps.offSite?'目前位置在工區外':'GPS ±'+Math.round(acc)+' m · 里程定位';$('gps').setAttribute('aria-pressed',String(!gps.offSite));showSensors();
  },e=>{if(id!==requestID||source!=='live')return;geoNote=e.code===1?'未允許 GPS':'暫時無法取得位置';showSensors()},{enableHighAccuracy:true,maximumAge:1000,timeout:12000})}
 function smooth(t){cancelAnimationFrame(motionFrame);if(t!==generation||source!=='live')return;
@@ -72,38 +72,42 @@ function markModes(){document.querySelectorAll('[data-mode]').forEach(b=>{b.disa
 function demoFrame(t){if(t!==generation)return;if(demo&&v.readyState>=2&&!v.seeking){const i=Math.min(demo.rows.length-1,Math.floor(v.currentTime*demo.fps)),[T,polys]=demo.rows[i],w=v.videoWidth,h=v.videoHeight,unit=Math.max(w,h)/368;const d=audit?.photos.v09;if(!d||d.state!=='local'){gpu.clear();matte(null);msg('此示範沒有可核對的放樣點');return}last={m:{f:registeredFrame(demo.f,d,d.clipP),T},gate:d.gate,s:{w,h,unit,dx:(368-w/unit)/2,dy:(207-h/unit)/2}};timeLast=performance.now();repaint();matte(polys);msg('車庫實拍 · 藍漆旁局部示意 · '+({built:'深灰刷毛混凝土',paint:'1.5 m 綠底白邊',existing:'施工前現況'})[mode]);$('scrub').max=v.duration;$('scrub').value=v.currentTime}else{gpu.clear();matte(null)}raf=requestAnimationFrame(()=>demoFrame(t))}
 // The two field paint marks have fixed identities. A single visible mark may
 // continue only its own corner; a lost observation never keeps a success label.
-function drawField(group,sample,camera,now,k) {
-  if(registrationEpoch!==sample.epoch){registration=null;registrationEpoch=sample.epoch;poseBias=null;visualAt=0;detector.clear()}
-  const previous=FieldRegistration.current(registration,sample,now);
-  if(now-visualAt>=100){
+function drawField(group,sample,camera,now,k,fallbackEye,fallbackBasis,groundY,fresh=true) {
+  if(registrationEpoch!==sample.epoch||registration&&registration.groupId!==group.id){
+    registration=null;registrationEpoch=sample.epoch;fieldObserved=false;poseBias=null;visualAt=0;detector.clear()
+  }
+  const prior=FieldRegistration.predict(registration,sample,now,gps,groundY);
+  if(fresh&&now-visualAt>=100){
     visualAt=now;
     let hit=null;
     try{hit=detector.read(v,camera.width,camera.height,sample,now)}catch{}
     visual=hit;
-    if(hit&&!hit.sameFrame){
-      const found=FieldRegistration.solve({group,hit,basis:FieldRegistration.cameraBasis(sample),camera,gps,prior:previous,absolute:sample.absolute,
+    if(!hit?.sameFrame){
+      const found=FieldRegistration.solve({group,hit,basis:FieldRegistration.cameraBasis(sample),camera,gps,prior,absolute:sample.absolute,
         calibratedHeight:fieldHeight?.groupId===group.id?fieldHeight.height:null});
-      if(found){
-        registration={...found,at:hit.observedAt??now,screen:sample.screen,epoch:sample.epoch};
+      fieldObserved=FieldRegistration.acceptUpdate(found,prior);
+      if(fieldObserved){
+        registration=FieldRegistration.anchor(found,sample,hit.observedAt??now,gps,groundY);
         if(found.kind==='pair')fieldHeight={groupId:group.id,height:found.height};
-      }else registration=null;
+      }
     }
   }
-  const pose=FieldRegistration.current(registration,sample,now);
-  if(!pose){gpu.clear();msg('里程定位 · B0+'+Math.round(k)+' · 藍漆對位中');return}
+  const pose=FieldRegistration.predict(registration,sample,now,gps,groundY);
+  const eye=pose?.eye||fallbackEye,basis=pose?.basis||fallbackBasis;
   if(mode==='existing')gpu.clear();
-  else gpu.draw(FieldRegistration.projection(pose.eye,pose.basis,camera),mode,.88,false,null,null,false,group.zone);
-  const label=pose.kind==='pair'?'雙藍漆外角對位':pose.anchors[0]==='white-line-turn'?'白線外藍漆對位（單點估計）':'慢字藍漆對位（單點估計）';
+  else gpu.draw(FieldRegistration.projection(eye,basis,camera),mode,.88,false,null,null,false,group.zone);
+  const observed=fresh&&pose&&fieldObserved&&pose.observedAge<=450;
+  const label=!fresh?'姿態暫停 · 位置估計':observed?(pose.kind==='pair'?'雙藍漆外角對位':pose.anchors[0]==='white-line-turn'?'白線外藍漆對位（單點估計）':'慢字藍漆對位（單點估計）'):pose?'保留對位 · 姿態追蹤（估計）':'GPS＋姿態估計 · 搜尋藍漆';
   msg('里程定位 · B0+'+Math.round(k)+' · '+label);
 }
-function track(t){if(manual)return;if(t!==generation)return;if(source==='live'){last=null;automatic=null;try{if(gps&&!gps.offSite&&nearest!=null&&v.readyState>=2){const W=cv.clientWidth,H=cv.clientHeight,camera=FieldRegistration.intrinsics(W,H,v.videoWidth,v.videoHeight),f=camera.f,sample=motion.sample(performance.now()),k=nearest,five=k>=136,C=center(k),A=center(Math.max(five?136:-10,k-.6)),B=center(Math.min(five?276.4:135.99,k+.6)),L=Math.hypot(B[0]-A[0],B[2]-A[2])||1,tx=(B[0]-A[0])/L,tz=(B[2]-A[2])/L,roadF=[-tx,0,-tz],roadX=[tz,0,-tx],offset=five?1.5:3.4,rawOffset=(gps.x-C[0])*roadX[0]+(gps.z-C[2])*roadX[2],lateral=five?Math.max(-3.5,Math.min(0,rawOffset)):Math.max(-offset-2.5,Math.min(-offset+2.5,rawOffset)),eye=[gps.x,C[1]+1.70,gps.z];let F=roadF,X=roadX,U=[0,1,0];const dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0),norm=v=>{const d=Math.hypot(...v)||1;return v.map(n=>n/d)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-if(sample?.kind!=='orientation'){registration=null;poseBias=null;gpu.clear();msg('等待最新俯仰與朝向感測');liveFrame=requestAnimationFrame(()=>track(t));return;}
+function track(t){if(manual)return;if(t!==generation)return;if(source==='live'){last=null;automatic=null;try{if(gps&&!gps.offSite&&nearest!=null&&v.readyState>=2){const W=cv.clientWidth,H=cv.clientHeight,camera=FieldRegistration.intrinsics(W,H,v.videoWidth,v.videoHeight),f=camera.f,sampleNow=motion.sample(performance.now()),sample=sampleNow?.kind==='orientation'?sampleNow:lastOrientation,k=nearest,five=k>=136,C=center(k),A=center(Math.max(five?136:-10,k-.6)),B=center(Math.min(five?276.4:135.99,k+.6)),L=Math.hypot(B[0]-A[0],B[2]-A[2])||1,tx=(B[0]-A[0])/L,tz=(B[2]-A[2])/L,roadF=[-tx,0,-tz],roadX=[tz,0,-tx],offset=five?1.5:3.4,rawOffset=(gps.x-C[0])*roadX[0]+(gps.z-C[2])*roadX[2],lateral=five?Math.max(-3.5,Math.min(0,rawOffset)):Math.max(-offset-2.5,Math.min(-offset+2.5,rawOffset)),eye=[gps.x,C[1]+1.70,gps.z];let F=roadF,X=roadX,U=[0,1,0];const dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0),norm=v=>{const d=Math.hypot(...v)||1;return v.map(n=>n/d)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+if(sampleNow?.kind==='orientation')lastOrientation=sampleNow;if(sample?.kind!=='orientation'){gpu.clear();msg('等待初始俯仰與朝向感測');liveFrame=requestAnimationFrame(()=>track(t));return;}
 if(sample?.kind==='orientation'){const r=sample.r,convert=i=>[r[i],r[6+i],-r[3+i]];F=norm(convert(2));X=norm(convert(0));U=norm(convert(1).map(n=>-n));if(!sample.absolute){const yaw=Math.atan2(F[0],-F[2]);if(relativeYaw===null)relativeYaw=Math.atan2(roadF[0],-roadF[2])-yaw;const rot=v=>[v[0]*Math.cos(relativeYaw)-v[2]*Math.sin(relativeYaw),v[1],v[0]*Math.sin(relativeYaw)+v[2]*Math.cos(relativeYaw)];F=rot(F);X=rot(X);U=rot(U)}}
 const now=performance.now(),fieldGroup=fieldAnchors?.groups.find(g=>String(five?'5':'4')===g.zone&&k>=g.stationRange[0]&&k<=g.stationRange[1]);
-if(fieldGroup){drawField(fieldGroup,sample,camera,now,k);liveFrame=requestAnimationFrame(()=>track(t));return;}
-registration=null;if(poseBias&&(now-poseBias.at>450||poseBias.epoch!==sample.epoch))poseBias=null;let assist='GPS＋姿態估計';const forward=dot(F,roadF),dir=roadF.map(n=>n*(forward>=0?1:-1)),baseEye=eye.slice(),baseF=F.slice(),baseX=X.slice(),baseU=U.slice();
+if(fieldGroup){drawField(fieldGroup,sample,camera,now,k,eye,[F,X,U],C[1],sampleNow?.kind==='orientation');liveFrame=requestAnimationFrame(()=>track(t));return;}
+registration=null;fieldObserved=false;if(poseBias&&(now-poseBias.at>450||poseBias.epoch!==sample.epoch))poseBias=null;let assist='GPS＋姿態估計';const forward=dot(F,roadF),dir=roadF.map(n=>n*(forward>=0?1:-1)),baseEye=eye.slice(),baseF=F.slice(),baseX=X.slice(),baseU=U.slice();
 function basis(yaw,pitch){const co=Math.cos(yaw),si=Math.sin(yaw),rot=v=>[co*v[0]+si*v[2],v[1],-si*v[0]+co*v[2]],a=rot(baseF),b=rot(baseX),u=rot(baseU);return [norm(a.map((n,i)=>n*Math.cos(pitch)+u[i]*Math.sin(pitch))),b,norm(u.map((n,i)=>n*Math.cos(pitch)-a[i]*Math.sin(pitch)))]}
-if(now-visualAt>100){visualAt=now;let hit=null;try{hit=detector.read(v,W,H,sample,now)}catch{}if(hit?.sameFrame)hit=null;visual=hit;
+if(sampleNow?.kind==='orientation'&&now-visualAt>100){visualAt=now;let hit=null;try{hit=detector.read(v,W,H,sample,now)}catch{}if(hit?.sameFrame)hit=null;visual=hit;
  const blue=hit?.pts?.[0]||hit?.ring,l=hit?.line,scale=400/Math.max(W,H),marks=Object.values(audit?.photos||{}).filter(p=>p.state==='local'&&p.center&&Math.abs(p.station-k)<Math.max(9,Math.min(20,gps.acc+6)));
  const project=(P,e,B)=>{const d=P.map((n,i)=>n-e[i]),z=dot(d,B[0]);return z>.25?[.5+f/W*dot(d,B[1])/z,.5-f/H*dot(d,B[2])/z]:null};
  const cornerZone=five&&k>=208&&k<=220,sa=cornerZone?center(219):null,sb=cornerZone?center(225):null,refDir=cornerZone?norm([sb[0]-sa[0],0,sb[2]-sa[2]]):dir,lineDir=dot(refDir,baseF)<0?refDir.map(n=>-n):refDir;const lineOK=l&&Math.abs(dot(lineDir,baseF))>.55&&Math.abs(l.a)<2.8;const widths=[2.8,2.3,2.4,2.3,2.3,2.3,2.3],j=Math.max(0,Math.min(5,Math.floor(k/20))),w=five?.85:widths[j]+(widths[j+1]-widths[j])*Math.max(0,Math.min(1,k/20-j));
@@ -115,7 +119,7 @@ if(now-visualAt>100){visualAt=now;let hit=null;try{hit=detector.read(v,W,H,sampl
  if(lineOK||blue){best=cost(prior.yaw,prior.pitch,prior.dx,prior.dz);for(const step of [1,.5,.25])for(let pass=0;pass<3;pass++){for(const [key,d] of [['yaw',.12],['dx',1.2],['dz',1.2]]){if(!blue&&['dx','dz'].includes(key))continue;for(const sign of [-1,1]){const p={...best,[key]:best[key]+sign*d*step};if(Math.abs(p.yaw)>.55||Math.abs(p.pitch)>.12||Math.hypot(p.dx,p.dz)>(five?2.5:Math.max(4,Math.min(12,gps.acc+3))))continue;const q=cost(p.yaw,p.pitch,p.dx,p.dz);if(q.loss<best.loss)best=q}}}if(best.used&&best.loss<.025){poseBias={yaw:prior.yaw*.35+best.yaw*.65,pitch:0,dx:prior.dx*.35+best.dx*.65,dz:prior.dz*.35+best.dz*.65,label:best.mark?'放樣點位置估計':blue?'藍漆邊界估計':'道路方向估計',at:now,station:k,epoch:sample.epoch}}}
 }
 if(poseBias&&Math.abs(k-poseBias.station)>(five?4:12))poseBias=null;if(poseBias){const B=basis(poseBias.yaw,0);[F,X,U]=B;eye[0]+=poseBias.dx;eye[2]+=poseBias.dz;assist=poseBias.label+'（估計）'}else if(visual?.ring||visual?.pts)assist+='＋藍漆已辨識';
-const row=(v,k)=>[...v.map(n=>n*k),-k*v.reduce((sum,n,i)=>sum+n*eye[i],0)],q=row(F,1);if(mode==='existing')gpu.clear();else gpu.draw([row(X,2*f/W),row(U,2*f/H),q.map((n,i)=>i===3?n-.12:n),q],mode,.88,false,null,null,false,five?'5':'4');if(mode==='existing')gpu.clear();msg('里程定位 · B0+'+Math.round(nearest)+' · '+(sample?.absolute?'羅盤朝向':sample?.kind==='orientation'?'相對朝向':'等待方向感測')+' · '+assist+'（估計示意）')}else{gpu.clear();msg(gps?.offSite?'目前在工區外':'等待 GPS 里程定位')}}catch(e){gpu.clear();msg('里程模型暫時無法顯示')}liveFrame=requestAnimationFrame(()=>track(t));return;}try{if(v.readyState>=2&&v.videoWidth&&!v.seeking){const w=v.videoWidth,h=v.videoHeight,unit=Math.max(w,h)/368,dx=(368-w/unit)/2,dy=(207-h/unit)/2;gx.fillStyle='#303030';gx.fillRect(0,0,368,207);gx.drawImage(v,dx,dy,w/unit,h/unit);const g=source==='live'?gps:null;
+const row=(v,k)=>[...v.map(n=>n*k),-k*v.reduce((sum,n,i)=>sum+n*eye[i],0)],q=row(F,1);if(mode==='existing')gpu.clear();else gpu.draw([row(X,2*f/W),row(U,2*f/H),q.map((n,i)=>i===3?n-.12:n),q],mode,.88,false,null,null,false,five?'5':'4');if(mode==='existing')gpu.clear();msg('里程定位 · B0+'+Math.round(nearest)+' · '+(sampleNow?.kind!=='orientation'?'姿態暫停':sample?.absolute?'羅盤朝向':'相對朝向')+' · '+assist+'（估計示意）')}else{gpu.clear();msg(gps?.offSite?'目前在工區外':'等待 GPS 里程定位')}}catch(e){gpu.clear();msg('里程模型暫時無法顯示')}liveFrame=requestAnimationFrame(()=>track(t));return;}try{if(v.readyState>=2&&v.videoWidth&&!v.seeking){const w=v.videoWidth,h=v.videoHeight,unit=Math.max(w,h)/368,dx=(368-w/unit)/2,dy=(207-h/unit)/2;gx.fillStyle='#303030';gx.fillRect(0,0,368,207);gx.drawImage(v,dx,dy,w/unit,h/unit);const g=source==='live'?gps:null;
  if(Math.abs(v.currentTime-mediaTime)>.85&&mediaTime>=0){pin.clear();last=null}mediaTime=v.currentTime;
  const rgba=gx.getImageData(0,0,368,207).data,now=performance.now(),features=matcher&&!g?.outside?GroundTrack.extract(rgba):null;
  const held=features&&pin.active?pin.follow(features,now):null;let m=null,checked=null;

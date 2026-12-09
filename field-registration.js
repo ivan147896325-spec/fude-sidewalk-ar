@@ -120,7 +120,7 @@ const FieldRegistration = (() => {
     // A single named mark fixes translation only after heading is constrained
     // by the road line, or a recent dual-anchor registration. Height remains an estimate.
     if(!absolute&&!prior)return null;
-    const yaw=reliableLine?lineYaw(basis,group.roadDirection,reliableLine,c,targetYaw):prior?.yaw;
+    const yaw=prior?.yaw??(reliableLine?lineYaw(basis,group.roadDirection,reliableLine,c,targetYaw):null);
     if(yaw==null)return null;
     const b=rotateBasis(basis,yaw),height=cameraHeight,base=referenceY(group);
     for(const point of points)for(const anchor of group.anchors) {
@@ -144,6 +144,31 @@ const FieldRegistration = (() => {
     const basis=cameraBasis(sample);if(!basis)return null;
     return {...registration,basis:rotateBasis(basis,registration.yaw)};
   }
-  return {intrinsics,cameraBasis,rotateBasis,ray,project,projection,solvePair,lineYaw,pixelError,solve,current};
+  // A valid image registration is a world-space anchor, not a screen-space overlay.
+  function gpsPoint(gps) {
+    return gps&&Number.isFinite(gps.x)&&Number.isFinite(gps.z)?{x:gps.smoothX??gps.x,z:gps.smoothZ??gps.z,acc:gps.acc??5}:null;
+  }
+  function anchor(found,sample,now,gps,groundY) {
+    return {...found,at:now,screen:sample.screen,epoch:sample.epoch,gpsRef:gpsPoint(gps),groundYRef:groundY};
+  }
+  function predict(registration,sample,now,gps,groundY) {
+    if(!registration||!sample||sample.epoch!==registration.epoch||sample.screen!==registration.screen||now<registration.at)return null;
+    const b=cameraBasis(sample);if(!b)return null;
+    const eye=registration.eye.slice(),a=registration.gpsRef,g=gpsPoint(gps);
+    // Use GPS displacement only beyond a continuous uncertainty deadband.
+    if(a&&g){
+      const dx=g.x-a.x,dz=g.z-a.z,d=Math.hypot(dx,dz),noise=Math.max(1,Math.min(5,.65*Math.max(a.acc,g.acc)));
+      const gain=d>noise?(d-noise)/d:0;
+      eye[0]+=dx*gain;eye[2]+=dz*gain;
+      if(gain&&Number.isFinite(groundY)&&Number.isFinite(registration.groundYRef))eye[1]+=(groundY-registration.groundYRef)*gain;
+    }
+    return {...registration,eye,basis:rotateBasis(b,registration.yaw),observedAge:now-registration.at};
+  }
+  function acceptUpdate(found,prior) {
+    if(!found)return false;
+    if(!prior||found.kind==='pair')return true;
+    return Math.abs(wrap(found.yaw-prior.yaw))<.02&&Math.abs(found.height-prior.height)<.02&&Math.hypot(found.eye[0]-prior.eye[0],found.eye[2]-prior.eye[2])<=1.25;
+  }
+  return {intrinsics,cameraBasis,rotateBasis,ray,project,projection,solvePair,lineYaw,pixelError,solve,current,anchor,predict,acceptUpdate};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FieldRegistration;
