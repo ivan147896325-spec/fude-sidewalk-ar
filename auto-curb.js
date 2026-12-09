@@ -23,7 +23,7 @@ function detectCurb(data,W,H,F,tilt){
   if(inner>q.length*.24||bins.toString(2).replace(/0/g,'').length<6)continue;
   if(!ring||q.length>ring.n)ring={x,y,n:q.length}
  }
- if(!ring)return {reason:'請將藍色放樣圈完整拍入畫面'};
+ 
  function line(points){
   let best=null,step=Math.max(1,Math.ceil(points.length/72));
   for(let i=0;i<points.length;i+=step)for(let j=i+step;j<points.length;j+=step){
@@ -37,11 +37,11 @@ function detectCurb(data,W,H,F,tilt){
   }return best
  }
  const red=line(rows[0]),white=line(rows[1]),p=red||white;
- if(!p)return {reason:'已找到藍圈，請一起拍入沿街紅線或白色路側線'};
+ if(!p)return {reason:'未找到可靠道路線',ring:ring?[ring.x/W,ring.y/H]:null};
  let vy=H/2-F*Math.tan(tilt??.32),paired=false;
  if(red&&white&&Math.abs(red.a-white.a)>.09){let y=(white.b-red.b)/(red.a-white.a);
-  if(y<Math.min(red.top,white.top)+H*.04&&y> -H*1.7&&y<ring.y-H*.12&&(!tilt||Math.abs(Math.atan((H/2-y)/F)-tilt)<.26)){vy=y;paired=true}}
- if(vy>=ring.y-H*.09)vy=ring.y-H*.45;
+  if(y<Math.min(red.top,white.top)+H*.04&&y> -H*1.7&&y<(ring?.y??H)-H*.12&&(!tilt||Math.abs(Math.atan((H/2-y)/F)-tilt)<.26)){vy=y;paired=true}}
+ if(!ring)return {line:{a:p.a,b:p.b,top:p.top,kind:red?'red':'white',vx:p.at(vy)/W,vy:vy/H,paired},reason:'道路線輔助'};if(vy>=ring.y-H*.09)vy=ring.y-H*.45;
  const vx=p.at(vy),right=paired?red.at(ring.y)>white.at(ring.y):red?red.at(ring.y)>ring.x:white.at(ring.y)<ring.x;
  if(Math.abs(vx-W/2)>W*1.8)return {reason:'請沿街拍攝，讓路側線延伸到遠處'};
  return {pts:[[ring.x/W,ring.y/H],[(ring.x*.48+vx*.52)/W,(ring.y*.48+vy*.52)/H]],right,pitch:Math.atan((H/2-vy)/F),paired}
