@@ -36,15 +36,15 @@ function detectCurb(data,W,H,F,tilt){
    a=(n*sxy-sx*sy)/(n*syy-sy*sy);b=(sx-a*sy)/n;best={a,b,score,top,at:y=>a*y+b}
   }return best
  }
- const red=line(rows[0]),white=line(rows[1]),p=red||white;
+ const red=line(rows[0]),white=line(rows[1]),p=white||red;
  if(!p)return {reason:'未找到可靠道路線',ring:ring?[ring.x/W,ring.y/H]:null};
  let vy=H/2-F*Math.tan(tilt??.32),paired=false;
  if(red&&white&&Math.abs(red.a-white.a)>.09){let y=(white.b-red.b)/(red.a-white.a);
   if(y<Math.min(red.top,white.top)+H*.04&&y> -H*1.7&&y<(ring?.y??H)-H*.12&&(!tilt||Math.abs(Math.atan((H/2-y)/F)-tilt)<.26)){vy=y;paired=true}}
- if(!ring)return {line:{a:p.a,b:p.b,top:p.top,kind:red?'red':'white',vx:p.at(vy)/W,vy:vy/H,paired},reason:'道路線輔助'};if(vy>=ring.y-H*.09)vy=ring.y-H*.45;
+ if(!ring)return {line:{a:p.a,b:p.b,top:p.top,kind:white?'white':'red',vx:p.at(vy)/W,vy:vy/H,paired},reason:'道路線輔助'};if(vy>=ring.y-H*.09)vy=ring.y-H*.45;
  const vx=p.at(vy),right=paired?red.at(ring.y)>white.at(ring.y):red?red.at(ring.y)>ring.x:white.at(ring.y)<ring.x;
  if(Math.abs(vx-W/2)>W*1.8)return {reason:'請沿街拍攝，讓路側線延伸到遠處'};
- return {pts:[[ring.x/W,ring.y/H],[(ring.x*.48+vx*.52)/W,(ring.y*.48+vy*.52)/H]],right,pitch:Math.atan((H/2-vy)/F),paired}
+ return {pts:[[ring.x/W,ring.y/H],[(ring.x*.48+vx*.52)/W,(ring.y*.48+vy*.52)/H]],right,pitch:Math.atan((H/2-vy)/F),paired,line:{a:p.a,b:p.b,top:p.top,kind:white?'white':'red',vx:vx/W,vy:vy/H,paired}}
 }
 function roadDetector(){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});let previous=null,tracked=null;
