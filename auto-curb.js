@@ -12,7 +12,7 @@ function detectCurb(data,W,H,F,tilt){
    if(color!==prev){if(prev&&x-start>=2&&x-start<W*.115)rows[prev-1].push([(start+x)/2,y,x-start]);start=x;prev=color}
   }
  }
- let ring=null;
+ let ring=null,rings=[];
  for(let i=0;i<blue.length;i++)if(blue[i]===1){
   let q=[i],l=W,r=0,t=H,b=0;blue[i]=2;
   for(let k=0;k<q.length;k++){let j=q[k],x=j%W,y=j/W|0;l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
@@ -21,7 +21,7 @@ function detectCurb(data,W,H,F,tilt){
   if(w<7||h<4||w>W*.36||h>H*.36||w/h<.65||w/h>5||y<H*.22||d<.13||d>.84)continue;
   let bins=0,inner=0;for(let j of q){let a=(j%W-x)/w,c=((j/W|0)-y)/h;if(Math.hypot(a,c)<.21)inner++;else bins|=1<<(4+Math.atan2(c,a)*4/Math.PI&7)}
   if(inner>q.length*.24||bins.toString(2).replace(/0/g,'').length<6)continue;
-  if(!ring||q.length>ring.n)ring={x,y,n:q.length}
+  rings.push([x/W,y/H]);if(!ring||q.length>ring.n)ring={x,y,n:q.length}
  }
  
  function line(points){
@@ -37,14 +37,14 @@ function detectCurb(data,W,H,F,tilt){
   }return best
  }
  const red=line(rows[0]),white=line(rows[1]),p=white||red;
- if(!p)return {reason:'未找到可靠道路線',ring:ring?[ring.x/W,ring.y/H]:null};
+ if(!p)return {reason:'未找到可靠道路線',rings,ring:ring?[ring.x/W,ring.y/H]:null};
  let vy=H/2-F*Math.tan(tilt??.32),paired=false;
  if(red&&white&&Math.abs(red.a-white.a)>.09){let y=(white.b-red.b)/(red.a-white.a);
   if(y<Math.min(red.top,white.top)+H*.04&&y> -H*1.7&&y<(ring?.y??H)-H*.12&&(!tilt||Math.abs(Math.atan((H/2-y)/F)-tilt)<.26)){vy=y;paired=true}}
- if(!ring)return {line:{a:p.a,b:p.b,top:p.top,kind:white?'white':'red',vx:p.at(vy)/W,vy:vy/H,paired},reason:'道路線輔助'};if(vy>=ring.y-H*.09)vy=ring.y-H*.45;
+ if(!ring)return {rings,line:{a:p.a,b:p.b,top:p.top,kind:white?'white':'red',vx:p.at(vy)/W,vy:vy/H,paired},reason:'道路線輔助'};if(vy>=ring.y-H*.09)vy=ring.y-H*.45;
  const vx=p.at(vy),right=paired?red.at(ring.y)>white.at(ring.y):red?red.at(ring.y)>ring.x:white.at(ring.y)<ring.x;
- if(Math.abs(vx-W/2)>W*1.8)return {reason:'請沿街拍攝，讓路側線延伸到遠處'};
- return {pts:[[ring.x/W,ring.y/H],[(ring.x*.48+vx*.52)/W,(ring.y*.48+vy*.52)/H]],right,pitch:Math.atan((H/2-vy)/F),paired,line:{a:p.a,b:p.b,top:p.top,kind:white?'white':'red',vx:vx/W,vy:vy/H,paired}}
+ if(Math.abs(vx-W/2)>W*1.8)return {rings,ring:[ring.x/W,ring.y/H],reason:'請沿街拍攝，讓路側線延伸到遠處'};
+ return {rings,pts:[[ring.x/W,ring.y/H],[(ring.x*.48+vx*.52)/W,(ring.y*.48+vy*.52)/H]],right,pitch:Math.atan((H/2-vy)/F),paired,line:{a:p.a,b:p.b,top:p.top,kind:white?'white':'red',vx:vx/W,vy:vy/H,paired}}
 }
 function roadDetector(){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});let previous=null,tracked=null;
