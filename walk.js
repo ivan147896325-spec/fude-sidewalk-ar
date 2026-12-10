@@ -10,6 +10,8 @@ if(!history.state?.walk&&url.searchParams.get('office')!=='1'){
  badge.onpointerup=badge.onpointercancel=badge.onlostpointercapture=cancel;
  const s=document.createElement('script');s.src='corridor.js?v=45';document.body.append(s);return
 }
+// Keep the original canvas and slider together so their opacity binding survives the view change.
+const modelCanvas=document.getElementById('world'),opacityBar=document.getElementById('modelColor');
 document.body.innerHTML=`<style>
 #room{position:fixed;inset:0;background:#243833;color:white}
 #room video,#room canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -20,10 +22,17 @@ document.body.innerHTML=`<style>
 #room button{padding:10px 15px;border-radius:25px;background:#152921ed;color:white;min-height:44px;border:1px solid #ffffff66}
 #room button.active{background:#c5ed99;color:#162716}
 #room output{width:100%;text-align:center;font-size:14px;text-shadow:0 1px 4px black}
+#room #modelColor{width:100%;margin:0 auto;grid-template-columns:max-content minmax(0,1fr) 3.4em}
+#room #modelOpacityValue{text-align:right}
+#room #modelOpacity{touch-action:none}
 </style><div id="room"><video muted playsinline autoplay></video><canvas></canvas>
 <section><strong>步行模擬 · 福德街往北</strong><button id="leave">回居民版</button></section>
 <section><output></output><button id="go" class="active" disabled>載入中</button><button id="step" hidden>走一步</button><button id="mode">改看標線</button></section></div>`;
 const el=s=>document.querySelector('#room '+s),v=el('video'),go=el('#go'),step=el('#step'),mode=el('#mode'),out=el('output');
+if(modelCanvas&&opacityBar){
+ el('canvas').replaceWith(modelCanvas);
+ out.after(opacityBar);
+}
 let south,start,joinUntil=0,gpu,stations,run=false,started=false,s=133,target=s,pitch=.6,tilt=.6,paint=false,base=0,last=-Infinity,armed=false,motion=false,cam=false,prev=0,dirty=true;
 el('#leave').onclick=()=>switchView(false);
 mode.onclick=()=>{paint=!paint;mode.textContent=paint?'改看實體':'改看標線';dirty=true};
