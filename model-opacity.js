@@ -6,7 +6,7 @@
  if(!slider||!value||!model)return;
  function apply(){
   const n=slider.valueAsNumber;
-  const percent=Number.isFinite(n)?Math.max(50,Math.min(100,n)):100;
+  const percent=Number.isFinite(n)?Math.max(75,Math.min(100,n)):100;
   model.style.opacity=String(percent/100);
   value.textContent=percent+'%';
   slider.setAttribute('aria-valuetext',percent+'%');
